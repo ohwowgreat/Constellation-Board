@@ -89,7 +89,7 @@ const ImageCatalog = {
         }, undefined, false);
         if (result.committed) return;
       }
-      if ((await ref.child('meta/libraryVersion').once('value')).val() !== 1) throw new Error('This room is changing. Refresh to finish loading its images.');
+      if ((await ref.child('meta/libraryVersion').once('value')).val() !== 1) throw new Error('This board is changing. Refresh to finish loading its images.');
     } finally {
       ref.off('value', keepSnapshot);
     }
@@ -111,8 +111,8 @@ const Library = {
     this.$('library-clear').addEventListener('click', () => { this.selected.clear(); this.render(); });
     this.$('library-create').addEventListener('click', () => {
       this.$('library-master-error').textContent = '';
-      this.$('library-master-help').textContent = `${this.selected.size} selected image${this.selected.size === 1 ? '' : 's'} will be copied into a new shared room.`;
-      this.$('library-master-submit').textContent = this.createdRoom ? 'Open saved master board' : 'Create shared room';
+      this.$('library-master-help').textContent = `${this.selected.size} selected image${this.selected.size === 1 ? '' : 's'} will be copied into a new shared board.`;
+      this.$('library-master-submit').textContent = this.createdRoom ? 'Open saved master board' : 'Create shared board';
       this.$('library-master').showModal();
       this.$('library-master-name').focus();
     });
@@ -142,7 +142,7 @@ const Library = {
     this.$('library-btn').setAttribute('aria-expanded', String(open));
     this.$('library-btn').classList.toggle('active', open);
     document.getElementById('canvas').inert = open;
-    document.getElementById('rooms-panel').inert = open;
+    document.getElementById('boards-panel').inert = open;
     document.getElementById('toolbar').hidden = open;
     if (open) { this.watch(); this.render(); this.$('library-search').focus(); }
     else { this.stop(); this.$('library-btn').focus(); }
@@ -161,8 +161,8 @@ const Library = {
         if (!/^[A-Z0-9]{4,12}$/.test(child.key)) return;
         const info = child.val() || {}; present.add(child.key);
         const state = this.rooms.get(child.key);
-        if (state) state.name = info.name || 'Untitled room';
-        else this.watchRoom(child.key, info.name || 'Untitled room', generation);
+        if (state) state.name = info.name || 'Untitled board';
+        else this.watchRoom(child.key, info.name || 'Untitled board', generation);
       });
       this.rooms.forEach((state, code) => { if (!present.has(code)) { this.detachRoom(state); this.rooms.delete(code); } });
       this.rebuild();
@@ -217,7 +217,7 @@ const Library = {
           if (!record || !/^[a-f0-9]{64}$/.test(record.hash)) return;
           let entry = entries.get(record.hash);
           if (!entry) { entry = { ...record, label: record.label || 'Untitled image', sources: [] }; entries.set(record.hash, entry); }
-          entry.sources.push({ code: state.code, room: state.name, boardId, board: state.boards[boardId].name || 'Board', itemId, label: record.label || 'Untitled image' });
+          entry.sources.push({ code: state.code, room: state.name, boardId, board: state.boards[boardId].name || 'Board', pages: Object.keys(state.boards).length, itemId, label: record.label || 'Untitled image' });
         });
       });
     });
@@ -238,13 +238,13 @@ const Library = {
     const focused = document.activeElement?.dataset;
     const focusHash = focused?.select || focused?.preview, focusType = focused?.select ? 'select' : 'preview';
     const roomSelect = this.$('library-room'), boardSelect = this.$('library-board');
-    this.optionList(roomSelect, [...this.rooms.values()].sort((a, b) => a.name.localeCompare(b.name)).map(room => [room.code, room.name + ' · ' + room.code]), 'All rooms');
+    this.optionList(roomSelect, [...this.rooms.values()].sort((a, b) => a.name.localeCompare(b.name)).map(room => [room.code, room.name + ' · ' + room.code]), 'All shared boards');
     const boardOptions = [];
     this.rooms.forEach(room => {
       if (roomSelect.value && roomSelect.value !== room.code) return;
       Object.entries(room.boards).forEach(([id, board]) => boardOptions.push([room.code + '/' + id, roomSelect.value ? board.name || 'Board' : room.name + ' / ' + (board.name || 'Board')]));
     });
-    this.optionList(boardSelect, boardOptions, 'All boards');
+    this.optionList(boardSelect, boardOptions, 'All pages');
     const search = this.$('library-search').value.trim().toLocaleLowerCase();
     const visible = [...this.entries.values()].filter(entry => entry.sources.some(source =>
       (!roomSelect.value || source.code === roomSelect.value) &&
@@ -255,13 +255,13 @@ const Library = {
     const pending = [...this.rooms.values()].filter(room => !room.ready && !room.error).length;
     const failures = [...this.rooms.values()].filter(room => room.error);
     const status = this.$('library-status');
-    if (!Live.configured()) status.textContent = 'Set up live rooms under Share to use the image library.';
+    if (!Live.configured()) status.textContent = 'Set up sharing under Share to use the image library.';
     else if (!Live.available()) status.textContent = 'Live sharing could not load. Check your connection and reload the page.';
     else if (this.directoryError) status.textContent = this.directoryError + ' Use Refresh to try again.';
-    else if (this.directoryLoading) status.textContent = 'Loading rooms…';
+    else if (this.directoryLoading) status.textContent = 'Loading shared boards…';
     else {
-      status.textContent = `${visible.length} of ${this.entries.size} images · ${this.rooms.size} rooms`;
-      if (pending) status.textContent += ` · Loading ${pending} room${pending === 1 ? '' : 's'}…`;
+      status.textContent = `${visible.length} of ${this.entries.size} images · ${this.rooms.size} shared board${this.rooms.size === 1 ? '' : 's'}`;
+      if (pending) status.textContent += ` · Loading ${pending} more…`;
       if (failures.length) status.textContent += ` · Could not load: ${failures.map(room => room.name).join(', ')}. Use Refresh to try again.`;
     }
     this.$('library-gallery').setAttribute('aria-busy', String(this.directoryLoading || pending > 0));
@@ -270,8 +270,8 @@ const Library = {
     if (!visible.length) {
       const empty = document.createElement('div'); empty.className = 'library-empty';
       const title = document.createElement('h3'), copy = document.createElement('p');
-      title.textContent = pending || this.directoryLoading ? 'Gathering room images…' : failures.length || this.directoryError ? 'Room images could not load' : this.entries.size ? 'No matching images' : 'No room images yet';
-      copy.textContent = pending ? 'Older rooms may take a moment to load the first time.' : failures.length || this.directoryError ? 'Use Refresh to try again. Your images remain on their room boards.' : this.entries.size ? 'Try another room, board, or search.' : 'Add images to a shared room board. They will appear here while they remain on a room board.';
+      title.textContent = pending || this.directoryLoading ? 'Gathering images…' : failures.length || this.directoryError ? 'Images could not load' : this.entries.size ? 'No matching images' : 'No shared images yet';
+      copy.textContent = pending ? 'Older boards may take a moment to load the first time.' : failures.length || this.directoryError ? 'Use Refresh to try again. Your images remain on their boards.' : this.entries.size ? 'Try another board, page, or search.' : 'Add images to a shared board. They will appear here while they remain on it.';
       empty.append(title, copy); grid.appendChild(empty);
     }
     this.$('library-gallery').replaceChildren(grid); this.renderSelection();
@@ -293,7 +293,7 @@ const Library = {
     const sources = document.createElement('p'); sources.className = 'library-sources'; sources.textContent = this.sourceNames(entry).join(' · ');
     article.append(preview, title, sources); return article;
   },
-  sourceNames(entry) { return [...new Set(entry.sources.map(source => source.room + ' / ' + source.board))]; },
+  sourceNames(entry) { return [...new Set(entry.sources.map(source => source.pages > 1 ? source.room + ' / ' + source.board : source.room))]; },
   renderSelection() {
     this.$('library-selected').textContent = `${this.selected.size} selected`;
     this.$('library-clear').disabled = !this.selected.size || this.busy;
@@ -301,12 +301,12 @@ const Library = {
       (!this.selected.size || !this.settled() || [...this.selected].some(hash => !this.entries.has(hash))));
   },
   async resolve(entry) {
-    if (!entry) throw new Error('This image is no longer on a room board. Refresh the library.');
+    if (!entry) throw new Error('This image is no longer on a shared board. Refresh the library.');
     for (const source of entry.sources) {
       const item = (await Live.db.ref(`rooms/${source.code}/items/${source.boardId}/${source.itemId}`).once('value')).val();
       if (item?.type === 'image' && ImageCatalog.safeSource(item.src) && await ImageCatalog.hash(item.src) === entry.hash) return item;
     }
-    throw new Error('A selected image was removed from its room. Refresh the library and update your selection.');
+    throw new Error('A selected image was removed from its board. Refresh the library and update your selection.');
   },
   async preview(hash) {
     const entry = this.entries.get(hash); if (!entry) return;
@@ -331,7 +331,7 @@ const Library = {
       this.$('library-master-error').textContent = 'Some selected images are unavailable. Refresh the library or update your selection.'; return;
     }
     this.busy = true; this.$('library-master-error').textContent = '';
-    this.$('library-master-submit').disabled = true; this.$('library-master-submit').textContent = 'Creating room…';
+    this.$('library-master-submit').disabled = true; this.$('library-master-submit').textContent = 'Creating board…';
     this.$('library-master-cancel').disabled = true; this.$('library-close').disabled = true;
     try {
       if (!this.createdRoom) {
@@ -355,12 +355,12 @@ const Library = {
       this.fitCreatedBoard();
     } catch(error) {
       this.$('library-master-error').textContent = this.createdRoom
-        ? `Your master room was saved (${this.createdRoom.code}), but could not open. Try again to open it. ${friendlyError(error)}`
+        ? `Your master board was saved (${this.createdRoom.code}), but could not open. Try again to open it. ${friendlyError(error)}`
         : friendlyError(error);
     } finally {
       this.busy = false;
       this.$('library-master-submit').disabled = false;
-      this.$('library-master-submit').textContent = this.createdRoom ? 'Open saved master board' : 'Create shared room';
+      this.$('library-master-submit').textContent = this.createdRoom ? 'Open saved master board' : 'Create shared board';
       this.$('library-master-cancel').disabled = false; this.$('library-close').disabled = false; this.renderSelection();
     }
   },

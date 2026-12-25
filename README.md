@@ -4,7 +4,7 @@ Warburg style arrangement. Drop images and text on an infinite canvas, arrange t
 
 Live at: https://constellation.classroomtools.io/
 
-The main page lists every live room, with the names of the people working in each one, so a class can make its own rooms and the teacher can open any of them. See "The room list" below.
+Boards are private until you share them. Shared boards are listed for the whole class with the names of the people working on them, so students can start their own and the teacher can open any of them. See "The shared list" below.
 
 ## Where boards are saved
 
@@ -14,22 +14,21 @@ Boards made before this used local storage, which held only about a dozen photos
 
 ## Organising boards
 
-The **Boards** panel on the left lists your private boards. The **Boards** button at the top hides and shows it.
+The **Boards** panel on the left lists every board: your private ones under **My boards**, and the class's under **Shared**. The **Boards** button at the top hides and shows it.
 
-- **Pin** a board to keep it at the top. It shows which folder it came from, and unpinning puts it back there.
-- **Folders** are one level deep. Make one with the folder button, then drag boards in, or use a board's **⋯** menu and **Move to**. Drag boards or folders to reorder them, or use **Move up** and **Move down**. Deleting a folder moves its boards to Unfiled; it never deletes them.
-- **Find a board** searches board and folder names, ignoring accents.
-- Rename a board by double-clicking it, from its menu, or by clicking its name at the top. Deleting is in the menu.
+- **Pin** any board, private or shared, to keep it at the top. It shows which folder it came from, and unpinning puts it back there.
+- **Folders** are one level deep. Make one with the folder button, then drag boards in, or use a board's **⋯** menu and **Move to**. Drag boards or folders to reorder them, or use **Move up** and **Move down**. Folders can hold private and shared boards together. Deleting a folder never deletes the boards in it.
+- **Find a board** searches board names, folder names, and the people and codes of shared boards, ignoring accents.
+- Rename a private board by double-clicking it, from its menu, or by clicking its name at the top. Deleting is in the menu. For a shared board, use **Edit name and people** in its menu.
+- Dragging never shares a private board. Only **Share** does that.
 
-Pins and folders belong to this browser. They are not included in exported files, and inside a live room the panel lists the room's boards without them.
-
-For a whole class working on one board at the same time, use a **live room** (below).
+Pins and folders belong to this browser: nobody else sees them, and they are not included in exported files.
 
 ## Sharing a board with a class
 
-A live room puts a board online so any number of laptops, plus the projector, see and edit the same thing in real time. Every change (adding, moving, resizing, typing, deleting, new boards, background colour) reaches everyone within a moment. The room stays saved online, so you can come back to it next lesson.
+Sharing puts a board online so any number of laptops, plus the projector, see and edit the same thing in real time. Every change (adding, moving, resizing, typing, deleting, new pages, background colour) reaches everyone within a moment. The board stays saved online, so you can come back to it next lesson.
 
-Live rooms need a free Firebase Realtime Database. This is a one-time setup, about five minutes.
+Shared boards need a free Firebase Realtime Database. This is a one-time setup, about five minutes.
 
 ### 1. Create a Firebase project
 
@@ -70,9 +69,11 @@ Live rooms need a free Firebase Realtime Database. This is a one-time setup, abo
 }
 ```
 
-These rules let anyone who knows a room code read and edit that room, and nothing else. The room code is the only thing protecting a board, so treat it like a classroom door code: share it with the class, not publicly.
+Shared boards used to be called rooms. The database still uses that word (`rooms`, `$room`), so keep the rules exactly as they are: existing boards, codes and links depend on them.
 
-The `directory` block is what makes the room list on the main page possible. It holds one small entry per room (its name, the names of the people on it, and when it was last used), readable by everyone, and never the boards themselves. **If you set the database up before the room list existed, open the Rules tab, add the `directory` block, and publish.** Until then the app keeps working, and the Rooms panel says that the rule is missing.
+These rules let anyone who knows a board's code read and edit that board, and nothing else. The code is the only thing protecting a board, so treat it like a classroom door code: share it with the class, not publicly.
+
+The `directory` block is what makes the shared list possible. It holds one small entry per shared board (its name, the names of the people on it, and when it was last used), readable by everyone, and never the boards themselves. **If you set the database up before the shared list existed, open the Rules tab, add the `directory` block, and publish.** Until then the app keeps working, and the **Shared** section says that the rule is missing.
 
 ### 3. Get the web config
 
@@ -99,55 +100,55 @@ window.FIREBASE_CONFIG = {
 
 Commit and push to `main` (or edit the file directly on GitHub). The site at constellation.classroomtools.io redeploys from `main` within a minute or two. The web config is safe to publish: what people can do is governed by the database rules, not by the config.
 
-### Using a room in class
+### Using a shared board in class
 
-1. On your computer, open the board you want to share and click **Share → Create room**. The board is copied into a new room and you get a six character code and a link.
-2. Put the link or the code on the projector. Students open the link, or open the site and use **Share → Join** with the code.
+1. On your computer, open the board you want to share and click **Share → Share this board**. A shared copy goes online with a six character code and a link. Your private copy stays in **My boards** and no longer changes with it.
+2. Put the link or the code on the projector. Students open the link, pick the board under **Shared**, or use **Share** with the code.
 3. Everyone edits together. The bar at the top shows the code and how many people are connected.
-4. **Leave** returns you to your own private boards. The room keeps everything; rejoin with the code (recent rooms are listed under Share, and every room is listed under Rooms).
+4. **Leave**, or clicking any other board, takes you away from it. The shared board keeps everything; open it again from the list.
 
-### The room list
+### The shared list
 
-The **Rooms** panel on the right of the main page lists every live room in the database, most recently used first. Each entry shows the room's name, who is working on it, its code, when it was last used, and how many people are in it right now. Click an entry to open the room. The **Rooms** button at the top hides and shows the panel; the panel closes on its own when you enter a room.
+**Shared** lists every shared board in the database, most recently used first, with who is working on it, when it was last used, and how many people are on it right now. A shared board you pin or put in a folder moves there in your own list only.
 
-This is how a class makes its own rooms:
+This is how a class makes its own boards:
 
-1. A student (or a pair) clicks **New room**, gives the room a name and types their names ("Ayşe, Bora"). The board on screen goes online with a code and a link, and the room appears in the list for everyone.
-2. A partner opens the site, finds the room in the list and clicks it, or opens the link. Both edit the same board.
-3. The names sit in the live bar at the top of the room. **Edit** there changes the room's name or the names; everyone in the room and the list see the change at once.
-4. The teacher opens the site and sees every room, with names and who is online, and opens any of them from the list.
+1. A student (or a pair) clicks **+** beside **Shared** for an empty board, or **Share** for the board on screen, then gives it a name and types their names ("Ayşe, Bora"). It appears in the list for everyone.
+2. A partner opens the site and clicks the board in the list, or opens the link. Both edit the same board.
+3. The names sit in the bar at the top. **Edit** there changes the board's name or the names; everyone sees the change at once.
+4. The teacher sees every shared board, with names and who is online, and opens any of them.
 
-**New room** from inside a room starts a fresh, empty room and moves you into it; the room you were in stays online. **Share → Create room** does the same as **New room** for the board on screen.
+A shared board can have several pages. **Add a page** is in its menu, and the pages are listed under it while it is open. Rooms from before that held several boards show them as pages.
 
-Rooms made before the list existed have no entry in it. Each one appears the first time anyone opens it again (by code or link), named after its first board and without names until someone adds them with **Edit**.
+Old links (`?room=CODE`) and codes keep working. Boards shared before the list existed have no entry in it. Each one appears the first time anyone opens it again (by code or link), named after its first page and without names until someone adds them with **Edit**.
 
-Two things to know before turning this on. Anyone who opens the site sees the list and can open any room from it: before the list, a room was reachable only by its code, and now the codes are on the main page. That is the point for a class, but it means no room is private any more. And there is no way to delete a room, from the list or otherwise; a room stays until it is removed in the Firebase console (Realtime Database → Data → `rooms` and `directory`).
+Two things to know before turning this on. Anyone who opens the site sees the list and can open any board from it, so a shared board is never private to the people named on it. That is the point for a class. And there is no way to delete a shared board, from the list or otherwise; it stays until it is removed in the Firebase console (Realtime Database → Data → `rooms` and `directory`).
 
 Notes:
 
-- Inside a room, the Boards panel lists the room's boards. Adding, renaming, duplicating, deleting and importing boards all happen in the room for everyone.
-- Export JSON and Export PDF work in a room exactly as they do on private boards.
+- While a shared board is open, **Duplicate** and **Import** add pages to it, for everyone. **+** at the top of the panel always starts a private board.
+- Export JSON and Export PDF work on a shared board exactly as they do on private ones.
 - Images are shrunk to at most 1600 px on their longest side when added, so a class full of photos stays fast. The free Firebase plan allows 1 GB of storage and 10 GB of downloads per month, which is plenty for classroom use.
 - If two people edit the same text box at the same moment, the last edit wins.
 
 ## Image library and master boards
 
-Click **Library** beside **Rooms** to browse images currently used on shared room boards. Search by image label, room name, or board name, and filter by room or board. Click a thumbnail to preview the full image; use its checkbox to select it. Selections stay checked when you change filters.
+Click **Library** to browse images currently used on shared boards. Search by image label, board name, or page name, and filter by board or page. Click a thumbnail to preview the full image; use its checkbox to select it. Selections stay checked when you change filters.
 
-Identical image sources appear once, with every room and board where they are used listed underneath. Renaming an image on a source board updates its searchable label. Removing an image, clearing a board, or deleting a board removes that usage from the library. When no shared board uses an image, it disappears. Private boards saved on your device are not included.
+Identical image sources appear once, with every board where they are used listed underneath. Renaming an image on a source board updates its searchable label. Removing an image, clearing a board, or deleting a page removes that usage from the library. When no shared board uses an image, it disappears. Private boards saved on your device are not included.
 
-To combine images from different rooms:
+To combine images from different shared boards:
 
 1. Select images in the library, then click **Create master board**.
-2. Give the board and room a name, and optionally list who is working on it.
-3. Click **Create shared room**. The selected images are copied into a starting grid on a new board, in a new live room with its own code and link.
-4. Arrange the images with the usual canvas tools. Share the room link for collaboration, or export PDF or JSON as usual.
+2. Give the board a name, and optionally list who is working on it.
+3. Click **Create shared board**. The selected images are copied into a starting grid on a new shared board with its own code and link.
+4. Arrange the images with the usual canvas tools. Share the link for collaboration, or export PDF or JSON as usual.
 
-Master-board images are independent copies. Editing or removing them does not change the source boards. If an image is removed from its original room but remains on a master board, it remains in the library, listed under the master room.
+Master-board images are independent copies. Editing or removing them does not change the source boards. If an image is removed from its original board but remains on a master board, it remains in the library, listed under the master board.
 
-The first time an older room is opened or loaded in the library, the app creates its thumbnail index. This can take a moment for large rooms. Future library visits load the small index and fetch full images only for previews and master-board creation. **Refresh** retries rooms that failed to load. Older rooms missing from the Rooms directory appear after someone rejoins them with their code or link. Images removed before indexing cannot be recovered.
+The first time an older shared board is opened or loaded in the library, the app creates its thumbnail index. This can take a moment for large boards. Future library visits load the small index and fetch full images only for previews and master-board creation. **Refresh** retries boards that failed to load. Older boards missing from the shared list appear after someone opens them with their code or link. Images removed before indexing cannot be recovered.
 
-The index is stored at `rooms/{CODE}/imageLibrary/{boardId}/{itemId}`, with a SHA-256 source identifier, thumbnail, intrinsic dimensions, and label; `meta/libraryVersion` records completed backfill. It uses the existing room rules above, with no new Firebase service or rules required. New image writes and index updates are atomic, as are removals, board clearing, imports, and duplicates. Backfill uses a transaction so concurrent edits are preserved. Reload browser tabs running an older version of the app before editing: older clients do not maintain this index. Deduplication compares exact image sources, so separately compressed or edited versions can appear as separate images.
+The index is stored at `rooms/{CODE}/imageLibrary/{boardId}/{itemId}`, with a SHA-256 source identifier, thumbnail, intrinsic dimensions, and label; `meta/libraryVersion` records completed backfill. It uses the existing rules above, with no new Firebase service or rules required. New image writes and index updates are atomic, as are removals, board clearing, imports, and duplicates. Backfill uses a transaction so concurrent edits are preserved. Reload browser tabs running an older version of the app before editing: older clients do not maintain this index. Deduplication compares exact image sources, so separately compressed or edited versions can appear as separate images.
 
 ### Development checks
 

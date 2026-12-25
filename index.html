@@ -7,11 +7,11 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<!-- Live rooms (class collaboration). Config lives in firebase-config.js -->
+<!-- Shared boards (class collaboration). Config lives in firebase-config.js -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="image-library.js?v=20261013-2"></script>
+<script src="image-library.js?v=20261225-1"></script>
 <link rel="stylesheet" href="image-library.css?v=20261013-1">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -43,10 +43,9 @@ body { font-family: var(--sans); background: var(--bg); color: var(--text); heig
 #notice-actions { display: flex; gap: 8px; }
 #notice-actions button { border-color: rgba(255,255,255,0.35); color: #fff; }
 
-/* ── BOARDS PANEL (pins and folders) ── */
+/* ── BOARDS PANEL (private and shared boards, pins, folders) ── */
 #boards-panel { display: none; flex-direction: column; width: 248px; flex-shrink: 0; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
 #boards-panel.on { display: flex; }
-#stage:has(#image-library:not([hidden])) #boards-panel { visibility: hidden; } /* covered by the library: keep it out of the tab order */
 #boards-head { display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
 #boards-head h2 { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; margin-right: auto; }
 #boards-panel .icon-btn { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: none; border-radius: 5px; color: var(--text-muted); flex-shrink: 0; }
@@ -59,8 +58,8 @@ body { font-family: var(--sans); background: var(--bg); color: var(--text); heig
 #boards-list { flex: 1; overflow-y: auto; padding: 4px 6px 24px; scrollbar-width: thin; scrollbar-color: #555 transparent; }
 .board-group { border-radius: 7px; padding-bottom: 6px; }
 .board-group-head { display: flex; align-items: center; height: 30px; padding-left: 8px; border-radius: 6px; font-size: 11px; color: var(--text-muted); }
-.board-folder .board-group-head { padding-left: 0; }
-.board-folder .board-group-head:hover { background: rgba(255,255,255,0.04); }
+.board-folder .board-group-head, .board-section .board-group-head { padding-left: 0; }
+.board-folder .board-group-head:hover, .board-section .board-group-head:hover { background: rgba(255,255,255,0.04); }
 .folder-toggle { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; height: 100%; padding: 0 4px 0 6px; border: none; font-size: 12px; font-weight: 500; text-align: left; }
 .folder-toggle:hover { background: transparent; }
 .folder-toggle .chevron { transition: transform 0.12s; color: var(--text-muted); }
@@ -74,6 +73,18 @@ body { font-family: var(--sans); background: var(--bg); color: var(--text); heig
 .board-tab.active { background: var(--accent-dim); color: #fff; }
 .board-tab-name { flex: 1; min-width: 0; height: 100%; padding: 0 4px 0 10px; border: none; color: inherit; font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board-tab-name:hover { background: transparent; }
+.row-name, .row-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-tab.shared { height: 46px; }
+.board-tab.shared .row-name { line-height: 19px; }
+#boards-panel .row-name svg { display: inline-block; width: 13px; height: 13px; margin: 0 6px 0 0; vertical-align: -2px; color: var(--text-muted); }
+#boards-panel .board-tab.active .row-name svg { color: var(--accent); }
+.row-sub { font-size: 11px; line-height: 15px; color: #979797; padding-left: 19px; }
+.board-tab.active .row-sub { color: #c9b0a6; }
+.row-online { flex-shrink: 0; margin-right: 2px; font-family: var(--mono); font-size: 10px; color: var(--accent); }
+.row-online::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+.board-tab.page { height: 28px; margin-left: 19px; }
+.board-tab.page .board-tab-name { font-size: 12px; }
+.board-section .folder-toggle { color: var(--text-muted); font-size: 11px; font-weight: 400; }
 .board-tab-place { font-size: 11px; color: var(--text-muted); max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 4px; }
 .board-tab .icon-btn, .board-group-head .icon-btn { opacity: 0; }
 .board-tab:hover .icon-btn, .board-tab:focus-within .icon-btn, .board-tab.active .icon-btn, .board-tab.menu-open .icon-btn,
@@ -217,7 +228,7 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
 #file-input { display: none; }
 #import-input { display: none; }
 
-/* ── LIVE ROOMS / SHARE ── */
+/* ── SHARED BOARDS ── */
 .board-actions button#share-btn { border-color: rgba(255,77,0,0.5); color: var(--accent); }
 .board-actions button#share-btn:hover { background: var(--accent-dim); color: var(--accent); }
 .board-actions button#share-btn.live { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -254,38 +265,12 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
 #live-bar .live-names.empty { color: var(--text-muted); font-style: italic; }
 #live-bar .live-sep { color: var(--border-hover); }
 
-/* ── ROOMS PANEL (the room list on the main page) ── */
+/* ── STAGE ── */
 #stage { display: flex; flex: 1; min-height: 0; position: relative; }
 .board-actions button.active { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,0.06); }
-#rooms-panel { display: none; flex-direction: column; width: 300px; flex-shrink: 0; min-height: 0; background: var(--surface); border-left: 1px solid var(--border); }
-#rooms-panel.on { display: flex; }
-#rooms-head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-#rooms-head h2 { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text); }
-#rooms-head .rooms-count { font-family: var(--mono); font-size: 11px; color: var(--text-muted); }
-#rooms-head .rooms-close { margin-left: auto; font-size: 16px; line-height: 1; padding: 2px 6px; border: none; color: var(--text-muted); }
-#rooms-head .rooms-close:hover { color: var(--text); background: transparent; }
-#rooms-new { padding: 12px 14px 6px; flex-shrink: 0; }
-#rooms-new button { width: 100%; }
-#rooms-list { flex: 1; overflow-y: auto; padding: 6px 8px 14px; }
-#rooms-list::-webkit-scrollbar { width: 4px; }
-#rooms-list::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 2px; }
 .rooms-msg { font-size: 12px; color: var(--text-muted); line-height: 1.55; padding: 8px 8px 10px; }
 .rooms-msg code { font-family: var(--mono); font-size: 11px; color: var(--text); background: var(--bg); padding: 1px 5px; border-radius: 4px; }
-.room-card { display: block; width: 100%; text-align: left; padding: 9px 10px; margin-bottom: 4px; border-radius: 8px; border: 1px solid transparent; background: transparent; white-space: normal; }
-.room-card:hover { background: rgba(255,255,255,0.04); border-color: var(--border); }
-.room-card.here { border-color: rgba(255,77,0,0.5); background: var(--accent-dim); }
-.room-card .room-name { display: block; font-size: 13px; font-weight: 500; color: var(--text); overflow-wrap: anywhere; }
-.room-card .room-names { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; overflow-wrap: anywhere; }
-.room-card .room-names.empty { font-style: italic; opacity: 0.75; }
-.room-card .room-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 6px; font-family: var(--mono); font-size: 10px; color: var(--text-muted); letter-spacing: 0.04em; }
-.room-card .room-code { letter-spacing: 0.12em; color: var(--text); }
-.room-card .room-online { color: var(--accent); }
-.room-card .room-online::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-right: 5px; vertical-align: 1px; }
-@media (max-width: 720px) {
-  #rooms-panel { position: absolute; right: 0; top: 0; bottom: 0; z-index: 50; width: min(300px, 88vw); box-shadow: -8px 0 24px rgba(0,0,0,0.4); }
-}
-
-/* ── ROOM DETAILS MODAL ── */
+/* ── SHARED BOARD DETAILS ── */
 #room-modal { width: 380px; }
 #room-modal label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 5px; }
 #room-modal p { font-size: 12px; color: var(--text-muted); line-height: 1.55; margin: -6px 0 14px; }
@@ -301,9 +286,8 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
   <button id="boards-btn" aria-controls="boards-panel" aria-expanded="false" title="Show or hide your boards">Boards</button>
   <button id="board-title" title="Rename this board"></button>
   <div class="board-actions">
-    <button id="rooms-btn" title="Show or hide the list of live rooms">Rooms</button>
     <button id="library-btn" aria-controls="image-library" aria-expanded="false">Library</button>
-    <button id="share-btn" title="Share this board live with a class">Share</button>
+    <button id="share-btn" title="Share this board with a class">Share</button>
     <button id="duplicate-board-btn">Duplicate</button>
     <button id="export-board-btn">Export JSON</button>
     <button id="export-pdf-btn">Export PDF</button>
@@ -312,19 +296,19 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
   </div>
 </div>
 
-<!-- LIVE ROOM BAR -->
+<!-- SHARED BOARD BAR -->
 <div id="live-bar">
   <span class="live-dot"></span>
-  <span>Live room</span>
+  <span>Shared board</span>
   <span class="live-code" id="live-code"></span>
   <span class="live-sep">·</span>
   <span class="live-title" id="live-title"></span>
   <span class="live-names" id="live-names"></span>
-  <button id="live-names-btn" title="Name the room and list who is working on it">Edit</button>
+  <button id="live-names-btn" title="Rename this board and list who is working on it">Edit</button>
   <span class="live-link" id="live-link"></span>
   <button id="live-copy-btn">Copy link</button>
   <span class="live-status" id="live-status"></span>
-  <button id="live-leave-btn">Leave</button>
+  <button id="live-leave-btn" title="Go back to your own boards. This board stays online.">Leave</button>
 </div>
 
 <!-- TOOLBAR -->
@@ -363,7 +347,7 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
 </div>
 
 <div id="stage">
-<!-- BOARDS PANEL: private boards with pins and folders, or the boards of the current room -->
+<!-- BOARDS PANEL: private and shared boards, with pins and folders -->
 <nav id="boards-panel" aria-label="Boards">
   <div id="boards-head">
     <h2 id="boards-heading">Boards</h2>
@@ -389,25 +373,15 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
   </div>
 </div>
 
-<!-- ROOMS PANEL: every live room in the database, most recent activity first -->
-<aside id="rooms-panel">
-  <div id="rooms-head">
-    <h2>Rooms</h2>
-    <span class="rooms-count" id="rooms-count"></span>
-    <button class="rooms-close" id="rooms-close" title="Hide the room list">×</button>
-  </div>
-  <div id="rooms-new"><button class="primary" id="rooms-new-btn">New room</button></div>
-  <div id="rooms-list"></div>
-</aside>
 <section id="image-library" aria-labelledby="library-title" hidden>
   <header class="library-head">
-    <div><h2 id="library-title">Image library</h2><p>Gather images from room boards into a shared master board.</p></div>
+    <div><h2 id="library-title">Image library</h2><p>Gather images from shared boards into a new master board.</p></div>
     <button id="library-close">Back to board</button>
   </header>
   <div class="library-filters">
-    <label class="library-search">Search images<input id="library-search" type="search" placeholder="Image label or room name" autocomplete="off"></label>
-    <label>Room<select id="library-room"><option value="">All rooms</option></select></label>
-    <label>Board<select id="library-board"><option value="">All boards</option></select></label>
+    <label class="library-search">Search images<input id="library-search" type="search" placeholder="Image label or board name" autocomplete="off"></label>
+    <label>Shared board<select id="library-room"><option value="">All shared boards</option></select></label>
+    <label>Page<select id="library-board"><option value="">All pages</option></select></label>
     <button id="library-refresh">Refresh</button>
   </div>
   <p id="library-status" role="status" aria-live="polite"></p>
@@ -429,13 +403,13 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
 <dialog id="library-master" class="library-dialog" aria-labelledby="library-master-title">
   <form id="library-master-form">
     <h2 id="library-master-title">Create a master board</h2>
-    <p id="library-master-help">Selected images will be copied into a new shared room.</p>
-    <label for="library-master-name">Board and room name</label>
+    <p id="library-master-help">Selected images will be copied into a new shared board.</p>
+    <label for="library-master-name">Board name</label>
     <input id="library-master-name" maxlength="80" required placeholder="e.g. Memory and place" autocomplete="off">
     <label for="library-master-names">Who is working on it <span>(optional)</span></label>
     <input id="library-master-names" maxlength="120" autocomplete="off">
     <p id="library-master-error" role="alert"></p>
-    <div class="library-dialog-actions"><button type="button" id="library-master-cancel">Cancel</button><button type="submit" class="primary" id="library-master-submit">Create shared room</button></div>
+    <div class="library-dialog-actions"><button type="button" id="library-master-cancel">Cancel</button><button type="submit" class="primary" id="library-master-submit">Create shared board</button></div>
   </form>
 </dialog>
 
@@ -456,24 +430,24 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
   </div>
 </div>
 
-<!-- SHARE / LIVE ROOM MODAL -->
+<!-- SHARE MODAL -->
 <div id="share-overlay">
   <div id="share-modal"></div>
 </div>
 
-<!-- ROOM DETAILS MODAL: name the room and list who is working on it -->
+<!-- SHARED BOARD DETAILS: its name and who is working on it -->
 <div id="room-overlay">
   <div id="room-modal">
-    <h3 id="room-modal-title">New room</h3>
-    <p id="room-modal-help">The room goes online with a code and a link, and appears in the Rooms list for the whole class.</p>
-    <label for="room-name-input">Room name</label>
+    <h3 id="room-modal-title">New shared board</h3>
+    <p id="room-modal-help"></p>
+    <label for="room-name-input">Board name</label>
     <input type="text" id="room-name-input" placeholder="e.g. Ruins and memory" maxlength="80" autocomplete="off">
     <label for="room-names-input">Who is working on it</label>
     <input type="text" id="room-names-input" placeholder="e.g. Ayşe, Bora" maxlength="120" autocomplete="off">
     <div class="share-error" id="room-error"></div>
     <div class="modal-btns">
       <button id="room-cancel">Cancel</button>
-      <button class="primary" id="room-confirm">Create room</button>
+      <button class="primary" id="room-confirm">Create</button>
     </div>
   </div>
 </div>
@@ -489,11 +463,16 @@ const MOVED_KEY = 'constellation_boards_in_idb';
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
 
 // boards = [{ id, name, bg, panX, panY, items: [...serialized], pinned?, folderId? }]  (older files carry scrollX/scrollY instead)
-// folders = [{ id, name, collapsed? }]. Pins and folders organise the private boards only; room boards have neither.
+// While a shared board is open, `boards` holds that shared board's pages; see privateBoards().
 let boards = [];
-let folders = [];
+// How this browser organises its list. None of it is sent to the shared database, so everyone keeps their own.
+let folders = [];               // [{ id, name, collapsed? }]
+let sharedRefs = [];            // shared boards that are pinned or filed: [{ code, name, names, pinned?, folderId? }]
+let entryOrder = [];            // 'b:<board id>' and 's:<code>' in display order
+let closedSections = new Set(); // 'mine' and/or 'shared' when collapsed
 let activeBoardId = null;
-let liveMode = false; // true while connected to a shared room (see LIVE ROOMS below)
+let liveMode = false; // true while a shared board is open (see SHARED BOARDS below)
+function privateBoards() { return liveMode ? localBoardsBackup || [] : boards; }
 
 function defaultBoard(name = 'Board 1') {
   return { id: uid(), name, bg: '#141414', panX: 0, panY: 0, items: [] };
@@ -566,25 +545,27 @@ const Store = {
     });
     // A board another tab added while this list was being written: keep it rather than lose it.
     contents.forEach(content => list.push({ ...content, name: 'Recovered board' }));
-    return { boards: list, folders: (meta && meta.folders) || [], activeBoardId: meta && meta.activeBoardId };
+    return { ...meta, boards: list };
   },
   readLocal() {
     try {
       const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
       if (!Array.isArray(list) || !list.length) return null;
       const meta = JSON.parse(localStorage.getItem(STORAGE_META_KEY) || '{}') || {};
-      return { boards: list, folders: meta.folders || [], activeBoardId: meta.activeBoardId };
+      return { ...meta, boards: list };
     } catch(e) { return null; }
   },
 
-  // The snapshot is taken now, not when a queued write gets its turn: by then `boards` may hold a room's boards.
+  // The snapshot is taken now, not when a queued write gets its turn: by then a shared board may be open.
   save() {
-    if (!boards.length || this.mode === 'loading' || this.mode === 'blocked') return;
+    const mine = privateBoards();
+    if (!mine.length || this.mode === 'loading' || this.mode === 'blocked') return;
     this.next = {
-      contents: boards.map(b => ({ id: b.id, bg: b.bg, panX: panOf(b).x, panY: panOf(b).y, items: b.items || [] })),
+      contents: mine.map(b => ({ id: b.id, bg: b.bg, panX: panOf(b).x, panY: panOf(b).y, items: b.items || [] })),
       meta: {
-        key: 'workspace', activeBoardId, folders: folders.map(f => ({ ...f })),
-        boards: boards.map(b => ({ id: b.id, name: b.name, ...(b.pinned && { pinned: true }), ...(b.folderId && { folderId: b.folderId }) }))
+        key: 'workspace', activeBoardId: liveMode ? localActiveBackup : activeBoardId, folders: folders.map(f => ({ ...f })),
+        shared: sharedRefs.map(r => ({ ...r })), order: [...entryOrder], closed: [...closedSections],
+        boards: mine.map(b => ({ id: b.id, name: b.name, ...(b.pinned && { pinned: true }), ...(b.folderId && { folderId: b.folderId }) }))
       }
     };
     this.running ||= this.drain().finally(() => { this.running = null; });
@@ -622,7 +603,8 @@ const Store = {
   writeLocal({ contents, meta }) {
     const info = new Map(meta.boards.map(b => [b.id, b]));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(contents.map(b => ({ ...b, ...info.get(b.id) }))));
-    localStorage.setItem(STORAGE_META_KEY, JSON.stringify({ folders: meta.folders, activeBoardId: meta.activeBoardId }));
+    const { folders, shared, order, closed, activeBoardId } = meta;
+    localStorage.setItem(STORAGE_META_KEY, JSON.stringify({ folders, shared, order, closed, activeBoardId }));
   },
 
   // Two tabs of the app share one set of boards: pick up what the other one saved.
@@ -645,23 +627,33 @@ function panOf(b) {
   return { x: b.panX !== undefined ? b.panX : -(b.scrollX || 0), y: b.panY !== undefined ? b.panY : -(b.scrollY || 0) };
 }
 
+// Takes over a stored workspace and returns the id of the private board to show.
 function useWorkspace(state) {
-  boards = state && state.boards.length ? state.boards : [defaultBoard('Board 1')];
-  folders = (state && state.folders) || [];
+  const mine = state && state.boards.length ? state.boards : [defaultBoard('Board 1')];
+  if (liveMode) localBoardsBackup = mine; else boards = mine;
+  state = state || {};
+  folders = state.folders || [];
+  sharedRefs = (state.shared || []).filter(r => r && r.code);
+  entryOrder = state.order || [];
+  closedSections = new Set(state.closed || []);
   const known = new Set(folders.map(f => f.id));
-  boards.forEach(b => { if (b.folderId && !known.has(b.folderId)) delete b.folderId; });
-  return state && boards.some(b => b.id === state.activeBoardId) ? state.activeBoardId : boards[0].id;
+  [...mine, ...sharedRefs].forEach(b => { if (b.folderId && !known.has(b.folderId)) delete b.folderId; });
+  return mine.some(b => b.id === state.activeBoardId) ? state.activeBoardId : mine[0].id;
 }
 
 async function refreshFromStore() {
   const typing = document.activeElement && document.activeElement.isContentEditable;
-  if (!Store.stale || liveMode || Store.running || drag || resize || typing || document.visibilityState !== 'visible') return;
+  if (!Store.stale || Store.running || listBusy() || drag || resize || typing || document.visibilityState !== 'visible') return;
   Store.stale = false;
   try {
     const state = await Store.read();
-    if (!state || liveMode) return;
+    if (!state) return;
     const here = activeBoardId, view = { x: panX, y: panY };
     const last = useWorkspace(state);
+    if (liveMode) { // only the list changes; the shared board stays on screen
+      if (!localBoardsBackup.some(b => b.id === localActiveBackup)) localActiveBackup = last;
+      renderTabs(); return;
+    }
     activeBoardId = boards.some(b => b.id === here) ? here : last;
     restoreBoard(boards.find(b => b.id === activeBoardId));
     if (activeBoardId === here) setPan(view.x, view.y);
@@ -670,15 +662,14 @@ async function refreshFromStore() {
 }
 
 function saveToStorage() {
-  if (liveMode) return; // room boards live in Firebase, never overwrite the local workspace
   if (Store.stale && document.visibilityState !== 'visible') return; // another tab has newer boards
-  if (activeBoardId) captureBoard(activeBoardId);
+  if (activeBoardId && !liveMode) captureBoard(activeBoardId); // what is on screen in a shared board lives in Firebase
   Store.save();
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveToStorage(); else refreshFromStore(); });
 window.addEventListener('pagehide', saveToStorage);
 window.addEventListener('focus', refreshFromStore);
-window.addEventListener('beforeunload', e => { if (Store.failed && !liveMode) e.preventDefault(); });
+window.addEventListener('beforeunload', e => { if (Store.failed) e.preventDefault(); });
 
 // ── Notice bar: storage problems must be visible, not just logged ──
 function showNotice(text, actions) {
@@ -700,14 +691,14 @@ function showSaveFailed(err) {
   showNotice((full ? 'This browser has run out of space, so your latest changes are not saved.' : 'Your latest changes could not be saved in this browser.')
     + ' Export your boards before closing this page.', [
     ['Export All', () => document.getElementById('export-workspace-btn').click()],
-    ['Try again', () => { if (liveMode) alert('Leave the room first, then try again.'); else saveToStorage(); }]
+    ['Try again', () => saveToStorage()]
   ]);
 }
 
 // ════════════════════════════════════════════════
 // SERIALIZE / DESERIALIZE NODES
 // ════════════════════════════════════════════════
-// Boards arrive from other people (live rooms, imported files), so nothing in an item is trusted:
+// Boards arrive from other people (shared boards, imported files), so nothing in an item is trusted:
 // text keeps its formatting but loses anything that could run or load, and numbers must be numbers.
 const TEXT_TAGS = new Set(['A','B','BLOCKQUOTE','BR','CODE','DEL','DIV','EM','FONT','H1','H2','H3','H4','H5','H6','HR','I','INS','LI','MARK','OL','P','PRE','S','SMALL','SPAN','STRIKE','STRONG','SUB','SUP','U','UL']);
 const TEXT_DROP = new Set(['AUDIO','BUTTON','CANVAS','EMBED','FRAME','FRAMESET','HEAD','IFRAME','IMG','INPUT','LINK','MATH','META','NOEMBED','NOFRAMES','NOSCRIPT','OBJECT','OPTION','PICTURE','PLAINTEXT','SCRIPT','SELECT','SOURCE','STYLE','SVG','TEMPLATE','TEXTAREA','TITLE','TRACK','VIDEO','XMP']);
@@ -841,10 +832,10 @@ function restoreBoard(b) {
 }
 
 // ════════════════════════════════════════════════
-// BOARDS PANEL  (pins and folders)
+// BOARDS PANEL  (private and shared boards, pins, folders)
 // ════════════════════════════════════════════════
-// A board is listed once: under Pinned, in its folder, or under "Unfiled". The order inside each
-// of those is simply the order of the `boards` array.
+// Every board is listed once: under Pinned, in a folder, or at home, which is "My boards" for private
+// boards and "Shared" for shared ones. Pins and folders hold both kinds.
 const boardsPanel = document.getElementById('boards-panel');
 const boardsList = document.getElementById('boards-list');
 const boardsSearch = document.getElementById('boards-search');
@@ -853,7 +844,9 @@ const BOARDS_PREF_KEY = 'constellation_boards_panel';
 const ICONS = {
   pin: 'M7 3h6l-.8 5.5 2.8 2.7v1.3H5v-1.3l2.8-2.7zM10 12.500v5',
   more: 'M4.500 10h.01M10 10h.01M15.500 10h.01',
-  chevron: 'M7.500 5l5 5-5 5'
+  chevron: 'M7.500 5l5 5-5 5',
+  plus: 'M10 4.500v11M4.500 10h11',
+  people: 'M7.500 9.500a2.800 2.800 0 1 0 0-5.600 2.800 2.800 0 0 0 0 5.600zM2 16.500c0-3 2.300-4.700 5.500-4.700s5.500 1.700 5.500 4.700M13 4.200a2.700 2.700 0 0 1 0 5.200M15 12.200c1.900.600 3 2.100 3 4.300'
 };
 const narrow = () => window.matchMedia('(max-width: 720px)').matches;
 
@@ -879,33 +872,58 @@ function iconButton(name, label, className, focusKey) {
 // Search ignores case and accents, and treats the Turkish dotless i as i.
 function searchKey(str) { return String(str).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ı/g, 'i'); }
 
-// where: 'pinned', 'unfiled' or a folder id
-function whereIs(b) { return b.pinned ? 'pinned' : (b.folderId || 'unfiled'); }
-function boardsIn(where) { return boards.filter(b => whereIs(b) === where); }
+// One entry per board in the list: { key, name, ref, board } or { key, name, ref, code, names, updatedAt }.
+// `ref` carries pinned/folderId; a shared board that is neither has none.
+function entries() {
+  const list = [
+    ...privateBoards().map(b => ({ key: 'b:' + b.id, name: b.name, board: b, ref: b })),
+    ...Shared.all().map(s => ({ ...s, key: 's:' + s.code, ref: sharedRefs.find(r => r.code === s.code) }))
+  ];
+  const place = new Map(entryOrder.map((key, i) => [key, i]));
+  const at = e => place.has(e.key) ? place.get(e.key) : Infinity;
+  return list.map((e, i) => ({ e, i, at: at(e) })).sort((a, b) => a.at === b.at ? a.i - b.i : a.at - b.at).map(x => x.e);
+}
+function homeOf(entry) { return entry.code ? 'shared' : 'mine'; }
+// 'pinned', a folder id, or the entry's home
+function whereIs(entry) { const r = entry.ref || {}; return r.pinned ? 'pinned' : (r.folderId || homeOf(entry)); }
+function entriesIn(where) { return entries().filter(e => whereIs(e) === where); }
 
-// Put a board in a section, in front of another board or at the end. Pinning remembers the folder.
-function moveBoard(id, where, beforeId = null) {
-  const b = boards.find(x => x.id === id);
-  if (!b || liveMode || beforeId === id) return;
-  boards.splice(boards.indexOf(b), 1);
-  if (where === 'pinned') b.pinned = true;
-  else { delete b.pinned; if (where === 'unfiled') delete b.folderId; else b.folderId = where; }
-  const at = beforeId ? boards.findIndex(x => x.id === beforeId) : -1;
-  boards.splice(at < 0 ? boards.length : at, 0, b);
+function setOrder(list) {
+  sharedRefs = sharedRefs.filter(r => r.pinned || r.folderId);
+  const kept = new Set(sharedRefs.map(r => 's:' + r.code));
+  entryOrder = list.filter(e => !e.code || kept.has(e.key)).map(e => e.key);
+  const place = new Map(entryOrder.map((key, i) => [key, i]));
+  privateBoards().sort((a, b) => place.get('b:' + a.id) - place.get('b:' + b.id));
   renderTabs(); saveToStorage();
 }
-function togglePin(id) {
-  const b = boards.find(x => x.id === id);
-  if (!b || liveMode) return;
-  if (b.pinned) delete b.pinned; else b.pinned = true; // its place in the order is untouched, so unpinning puts it back
-  renderTabs(); saveToStorage();
+function refOf(entry) {
+  if (!entry.ref) { entry.ref = { code: entry.code, name: entry.name, names: entry.names }; sharedRefs.push(entry.ref); }
+  return entry.ref;
+}
+// Put a board in a section, in front of another one or at the end. Pinning remembers the folder.
+function moveEntry(key, where, beforeKey = null) {
+  const list = entries(), entry = list.find(e => e.key === key);
+  if (!entry || beforeKey === key) return;
+  const ref = refOf(entry);
+  if (where === 'pinned') ref.pinned = true;
+  else { delete ref.pinned; if (where === homeOf(entry)) delete ref.folderId; else ref.folderId = where; }
+  const rest = list.filter(e => e !== entry), at = beforeKey ? rest.findIndex(e => e.key === beforeKey) : -1;
+  rest.splice(at < 0 ? rest.length : at, 0, entry);
+  setOrder(rest);
+}
+function togglePin(key) {
+  const list = entries(), entry = list.find(e => e.key === key);
+  if (!entry) return;
+  const ref = refOf(entry);
+  if (ref.pinned) delete ref.pinned; else ref.pinned = true; // its place in the order is untouched, so unpinning puts it back
+  setOrder(list);
 }
 
-function addFolder(firstBoardId) {
+function addFolder(firstKey) {
   openNameModal('New folder', '', 'Folder name', name => {
     const f = { id: uid(), name };
     folders.push(f);
-    if (firstBoardId) moveBoard(firstBoardId, f.id);
+    if (firstKey) moveEntry(firstKey, f.id);
     else { renderTabs(); saveToStorage(); }
   });
 }
@@ -915,11 +933,12 @@ function renameFolder(id) {
 }
 // Deleting a folder never deletes boards.
 function deleteFolder(id) {
-  const f = folders.find(x => x.id === id), inside = boards.filter(b => b.folderId === id);
-  if (inside.length && !confirm(`Delete the folder "${f.name}"? Its ${inside.length === 1 ? 'board moves' : inside.length + ' boards move'} to Unfiled.`)) return;
+  const f = folders.find(x => x.id === id), inside = [...privateBoards(), ...sharedRefs].filter(b => b.folderId === id);
+  if (inside.length && !confirm(`Delete the folder "${f.name}"? The ${inside.length === 1 ? 'board' : inside.length + ' boards'} inside will be kept.`)) return;
+  const list = entries();
   inside.forEach(b => { delete b.folderId; });
   folders = folders.filter(x => x !== f);
-  renderTabs(); saveToStorage();
+  setOrder(list);
 }
 function toggleFolder(id) {
   const f = folders.find(x => x.id === id);
@@ -935,72 +954,136 @@ function moveFolder(id, beforeId = null) {
   renderTabs(); saveToStorage();
 }
 
-function boardRow(b, showPlace) {
-  const row = make('div', 'board-tab' + (b.id === activeBoardId ? ' active' : ''));
-  row.dataset.id = b.id;
-  row.draggable = !liveMode;
-  const name = make('button', 'board-tab-name', b.name);
-  name.title = b.name; name.dataset.focus = 'board:' + b.id;
-  if (b.id === activeBoardId) name.setAttribute('aria-current', 'true');
-  row.appendChild(name);
-  const folder = showPlace && folders.find(f => f.id === b.folderId);
-  if (folder) { const place = make('span', 'board-tab-place', folder.name); place.title = 'In ' + folder.name; row.appendChild(place); }
-  if (!liveMode) {
-    const pin = iconButton('pin', (b.pinned ? 'Unpin ' : 'Pin ') + b.name, 'pin-btn', 'pin:' + b.id);
-    pin.setAttribute('aria-pressed', String(!!b.pinned));
-    row.appendChild(pin);
+// ── opening ──
+const rowStatus = new Map(); // entry key → short message shown in its row, e.g. "Opening…"
+function openEntry(key) {
+  const entry = entries().find(e => e.key === key); if (!entry) return;
+  if (entry.code) openShared(entry.code); else openPrivate(entry.board.id);
+}
+function openPrivate(id) {
+  if (!liveMode) { switchBoard(id); return; }
+  localActiveBackup = id;
+  Live.leave();
+  saveToStorage();
+}
+async function openShared(code) {
+  if (liveMode && Live.code === code) return;
+  rowStatus.set('s:' + code, 'Opening…'); renderTabs();
+  try { await Live.join(code); }
+  catch(err) { console.error(err); alert(friendlyError(err)); }
+  finally { rowStatus.delete('s:' + code); renderTabs(); }
+}
+
+function nameButton(name, focusKey, here) {
+  const btn = make('button', 'board-tab-name'), label = make('span', 'row-name', name);
+  btn.title = name; btn.dataset.focus = focusKey;
+  if (here) btn.setAttribute('aria-current', 'true');
+  btn.appendChild(label); return btn;
+}
+function moreButton(label, focusKey) {
+  const more = iconButton('more', label, 'more-btn', focusKey);
+  more.setAttribute('aria-haspopup', 'menu'); return more;
+}
+function boardRow(entry, showPlace) {
+  const shared = !!entry.code, here = shared ? liveMode && Live.code === entry.code : !liveMode && entry.board.id === activeBoardId;
+  const row = make('div', 'board-tab' + (shared ? ' shared' : '') + (here ? ' active' : ''));
+  row.dataset.key = entry.key; row.draggable = true;
+  if (shared) row.dataset.code = entry.code; else row.dataset.id = entry.board.id;
+  const name = nameButton(entry.name, 'board:' + entry.key, here);
+  if (shared) {
+    name.querySelector('.row-name').prepend(icon('people'));
+    const when = entry.updatedAt ? timeAgo(entry.updatedAt) : '';
+    name.appendChild(make('span', 'row-sub', rowStatus.get(entry.key) || [entry.names, when].filter(Boolean).join(' · ') || 'no names yet'));
+    name.title = [entry.name, entry.names, 'Code ' + entry.code].filter(Boolean).join('\n');
   }
-  const more = iconButton('more', 'More actions for ' + b.name, 'more-btn', 'more:' + b.id);
-  more.setAttribute('aria-haspopup', 'menu');
-  row.appendChild(more);
+  row.appendChild(name);
+  const online = shared ? Shared.online(entry.code) : 0;
+  if (online) { const n = make('span', 'row-online', String(online)); n.title = online + ' online now'; row.appendChild(n); }
+  const folder = showPlace && entry.ref && folders.find(f => f.id === entry.ref.folderId);
+  if (folder) { const place = make('span', 'board-tab-place', folder.name); place.title = 'In ' + folder.name; row.appendChild(place); }
+  const pinned = !!(entry.ref && entry.ref.pinned), pin = iconButton('pin', (pinned ? 'Unpin ' : 'Pin ') + entry.name, 'pin-btn', 'pin:' + entry.key);
+  pin.setAttribute('aria-pressed', String(pinned));
+  row.append(pin, moreButton('More actions for ' + entry.name, 'more:' + entry.key));
+  return row;
+}
+// A shared board can have several pages (each used to be a tab). They are listed under it while it is open.
+function pageRow(page) {
+  const row = make('div', 'board-tab page' + (page.id === activeBoardId ? ' active' : ''));
+  row.dataset.page = page.id;
+  row.append(nameButton(page.name, 'page:' + page.id, page.id === activeBoardId), moreButton('More actions for page ' + page.name, 'more-page:' + page.id));
   return row;
 }
 
+function renderTitle() {
+  const page = boards.find(b => b.id === activeBoardId), shared = liveMode && Live.info.name;
+  const pageName = page ? page.name : '';
+  // A lone page is just "the board", unless someone gave it a name of its own.
+  const showPage = pageName && pageName !== shared && (boards.length > 1 || !/^Board \d+$/.test(pageName));
+  document.getElementById('board-title').textContent = !liveMode ? pageName : [shared || 'Shared board', showPage && pageName].filter(Boolean).join(' / ');
+}
+
+// Changes made by other people must not redraw the list under a drag, a click or an open menu.
+let listDrag = null, listPressed = false, renderWaiting = false, renderTimer = null;
+function listBusy() { return !!listDrag || listPressed || !boardMenu.hidden; }
+function renderSoon() {
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(() => { if (listBusy()) renderWaiting = true; else renderTabs(); }, 60);
+}
+function listFree() { if (renderWaiting && !listBusy()) renderSoon(); }
+boardsList.addEventListener('mousedown', () => { listPressed = true; listDrag = null; });
+window.addEventListener('mouseup', () => { if (listPressed) setTimeout(() => { listPressed = false; listFree(); }); }, true);
+
 function renderTabs() {
-  const active = boards.find(b => b.id === activeBoardId);
-  document.getElementById('board-title').textContent = active ? active.name : '';
-  document.getElementById('boards-heading').textContent = liveMode ? 'Room boards' : 'Boards';
-  document.getElementById('add-folder-btn').hidden = liveMode;
+  renderWaiting = false;
+  renderTitle();
   closeBoardMenu();
 
   const focusKey = boardsList.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
   const query = searchKey(boardsSearch.value.trim());
-  const matches = b => !query || searchKey(b.name).includes(query);
-  const groups = [];
-  const group = (where, title, rows, showPlace) => {
-    const el = make('section', 'board-group'); el.dataset.where = where;
-    if (title) { const head = make('div', 'board-group-head', title); el.appendChild(head); }
-    rows.forEach(b => el.appendChild(boardRow(b, showPlace)));
-    groups.push(el); return el;
+  const matches = e => !query || [e.name, e.names, e.code].some(v => v && searchKey(v).includes(query));
+  const all = entries(), groups = [];
+  const inSection = where => all.filter(e => whereIs(e) === where);
+  const addRows = (el, rows, showPlace) => rows.forEach(e => {
+    el.appendChild(boardRow(e, showPlace));
+    if (liveMode && e.code === Live.code && boards.length > 1) boards.forEach(page => el.appendChild(pageRow(page)));
+  });
+  const section = (className, where, name, count, open) => {
+    const el = make('section', 'board-group ' + className); el.dataset.where = where;
+    const head = make('div', 'board-group-head'), toggle = make('button', 'folder-toggle');
+    toggle.dataset.focus = 'folder:' + where; toggle.title = name; toggle.setAttribute('aria-expanded', String(open));
+    toggle.append(icon('chevron', 'chevron'), make('span', 'folder-name', name), make('span', 'folder-count', String(count)));
+    head.appendChild(toggle); el.appendChild(head); groups.push(el);
+    return { el, head };
   };
 
-  if (liveMode) group('room', '', boards.filter(matches));
-  else {
-    const pinned = boardsIn('pinned').filter(matches), unfiled = boardsIn('unfiled').filter(matches);
-    if (pinned.length) group('pinned', 'Pinned', pinned, true);
-    folders.forEach(f => {
-      const inside = boardsIn(f.id), wanted = !query || searchKey(f.name).includes(query);
-      const rows = wanted ? inside : inside.filter(matches);
-      if (query && !rows.length) return;
-      const open = query ? true : !f.collapsed;
-      const el = make('section', 'board-group board-folder'); el.dataset.where = f.id;
-      const head = make('div', 'board-group-head'); head.dataset.folder = f.id; head.draggable = true;
-      const toggle = make('button', 'folder-toggle'); toggle.dataset.focus = 'folder:' + f.id; toggle.title = f.name;
-      toggle.setAttribute('aria-expanded', String(open));
-      toggle.append(icon('chevron', 'chevron'), make('span', 'folder-name', f.name), make('span', 'folder-count', String(inside.length)));
-      const more = iconButton('more', 'More actions for folder ' + f.name, 'more-btn', 'more:' + f.id);
-      more.setAttribute('aria-haspopup', 'menu');
-      head.append(toggle, more); el.appendChild(head);
-      if (open) {
-        rows.forEach(b => el.appendChild(boardRow(b)));
-        if (!inside.length) el.appendChild(make('p', 'board-empty', 'Drag boards here.'));
-      }
-      groups.push(el);
-    });
-    // Stays visible when empty as long as there are folders, so a board can be dragged back out.
-    if (unfiled.length || (!query && folders.length)) group('unfiled', pinned.length || folders.length ? 'Unfiled' : '', unfiled);
+  const pinned = inSection('pinned').filter(matches);
+  if (pinned.length) {
+    const el = make('section', 'board-group'); el.dataset.where = 'pinned';
+    el.appendChild(make('div', 'board-group-head', 'Pinned'));
+    addRows(el, pinned, true); groups.push(el);
   }
-  if (query && !groups.some(g => g.querySelector('.board-tab'))) groups.splice(0, groups.length, make('p', 'rooms-msg', `No boards match “${boardsSearch.value.trim()}”.`));
+  folders.forEach(f => {
+    const inside = inSection(f.id), rows = query && searchKey(f.name).includes(query) ? inside : inside.filter(matches);
+    if (query && !rows.length) return;
+    const open = !!query || !f.collapsed, { el, head } = section('board-folder', f.id, f.name, inside.length, open);
+    head.dataset.folder = f.id; head.draggable = true;
+    head.appendChild(moreButton('More actions for folder ' + f.name, 'more:' + f.id));
+    if (!open) return;
+    addRows(el, rows);
+    if (!inside.length) el.appendChild(make('p', 'board-empty', 'Drag boards here.'));
+  });
+  [['mine', 'My boards'], ['shared', 'Shared']].forEach(([where, title]) => {
+    const inside = inSection(where), rows = inside.filter(matches);
+    if (query && !rows.length) return;
+    if (where === 'shared') rows.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    const open = !!query || !closedSections.has(where), { el, head } = section('board-section', where, title, inside.length, open);
+    if (where === 'shared') head.appendChild(iconButton('plus', 'New shared board', 'new-shared-btn', 'new-shared'));
+    if (!open) return;
+    addRows(el, rows);
+    const message = where === 'shared' ? Shared.message() : '';
+    if (message) el.appendChild(make('p', 'board-empty', message));
+  });
+  if (query && !groups.length) groups.push(make('p', 'rooms-msg', `No boards match “${boardsSearch.value.trim()}”.`));
   boardsList.replaceChildren(...groups);
   if (focusKey) { const again = [...boardsList.querySelectorAll('[data-focus]')].find(el => el.dataset.focus === focusKey); if (again) again.focus(); }
 }
@@ -1031,21 +1114,33 @@ function closeBoardMenu(returnFocus) {
   document.querySelectorAll('.board-tab.menu-open').forEach(el => el.classList.remove('menu-open'));
   if (returnFocus && menuOpener) menuOpener.focus();
   menuOpener = null;
+  listFree();
 }
-function boardEntries(b) {
-  const remove = ['Delete board', () => deleteBoard(b.id), { danger: true }];
-  if (liveMode) return [['Rename', () => openRenameModal(b.id)], '-', remove];
-  const where = whereIs(b), peers = boardsIn(where), i = peers.indexOf(b);
+function boardEntries(entry) {
+  const { key, board, code, ref } = entry, where = whereIs(entry), home = homeOf(entry), peers = entriesIn(where), i = peers.findIndex(e => e.key === key);
+  const here = code && liveMode && Live.code === code;
   return [
-    [b.pinned ? 'Unpin' : 'Pin to top', () => togglePin(b.id)],
-    ['Rename', () => openRenameModal(b.id)],
-    ['Move up', () => moveBoard(b.id, where, peers[i - 1].id), { disabled: i === 0 }],
-    ['Move down', () => moveBoard(b.id, where, peers[i + 2] ? peers[i + 2].id : null), { disabled: i === peers.length - 1 }],
+    [ref && ref.pinned ? 'Unpin' : 'Pin to top', () => togglePin(key)],
+    board ? ['Rename', () => openRenameModal(board.id)] : ['Edit name and people', () => openRoomForm('edit', code)],
+    code && ['Copy link', () => {
+      copyText(Live.shareUrl(code));
+      rowStatus.set(key, 'Link copied'); renderTabs();
+      setTimeout(() => { rowStatus.delete(key); renderSoon(); }, 1500);
+    }],
+    here && ['Add a page', () => Live.addBoard()],
+    where !== 'shared' && ['Move up', () => moveEntry(key, where, peers[i - 1].key), { disabled: i === 0 }],
+    where !== 'shared' && ['Move down', () => moveEntry(key, where, peers[i + 2] ? peers[i + 2].key : null), { disabled: i === peers.length - 1 }],
     '-', 'Move to',
-    ...folders.filter(f => f.id !== where).map(f => [f.name, () => moveBoard(b.id, f.id)]),
-    where !== 'unfiled' && ['Unfiled', () => moveBoard(b.id, 'unfiled')],
-    ['New folder…', () => addFolder(b.id)],
-    '-', remove
+    ...folders.filter(f => f.id !== where).map(f => [f.name, () => moveEntry(key, f.id)]),
+    where !== home && [board ? 'My boards' : 'Shared', () => moveEntry(key, home)],
+    ['New folder…', () => addFolder(key)],
+    board && '-', board && ['Delete board', () => deleteBoard(board.id), { danger: true }]
+  ];
+}
+function pageEntries(page) {
+  return [
+    ['Rename page', () => openNameModal('Rename page', page.name, 'Page name', name => Live.renameBoard(page.id, name))],
+    '-', ['Delete page', () => deletePage(page.id), { danger: true }]
   ];
 }
 function folderEntries(f) {
@@ -1070,50 +1165,64 @@ window.addEventListener('resize', () => closeBoardMenu());
 boardsList.addEventListener('scroll', () => closeBoardMenu());
 
 boardsList.addEventListener('click', e => {
-  const btn = e.target.closest('button'), row = e.target.closest('.board-tab'), head = e.target.closest('[data-folder]');
-  if (row) {
-    const b = boards.find(x => x.id === row.dataset.id); if (!b) return;
-    if (btn && btn.classList.contains('pin-btn')) togglePin(b.id);
-    else if (btn && btn.classList.contains('more-btn')) { if (menuOpener === btn) closeBoardMenu(true); else openBoardMenu(btn, boardEntries(b)); }
-    else { switchBoard(b.id); if (narrow()) setBoardsOpen(false); }
-  } else if (head && btn) {
-    if (btn.classList.contains('more-btn')) { if (menuOpener === btn) closeBoardMenu(true); else openBoardMenu(btn, folderEntries(folders.find(f => f.id === head.dataset.folder))); }
-    else if (!boardsSearch.value.trim()) toggleFolder(head.dataset.folder);
+  const btn = e.target.closest('button'), row = e.target.closest('.board-tab'), group = e.target.closest('.board-group');
+  const is = name => btn && btn.classList.contains(name);
+  const menu = list => { if (menuOpener === btn) closeBoardMenu(true); else openBoardMenu(btn, list()); };
+  if (row && row.dataset.page) {
+    const page = liveMode && boards.find(b => b.id === row.dataset.page); if (!page) return;
+    if (is('more-btn')) { menu(() => pageEntries(page)); return; }
+    switchBoard(page.id); if (narrow()) setBoardsOpen(false);
+  } else if (row) {
+    const entry = entries().find(x => x.key === row.dataset.key); if (!entry) return;
+    if (is('pin-btn')) togglePin(entry.key);
+    else if (is('more-btn')) menu(() => boardEntries(entry));
+    else { openEntry(entry.key); if (narrow()) setBoardsOpen(false); }
+  } else if (is('new-shared-btn')) openRoomForm('new');
+  else if (is('more-btn')) menu(() => folderEntries(folders.find(f => f.id === group.dataset.where)));
+  else if (is('folder-toggle') && !boardsSearch.value.trim()) {
+    const where = group.dataset.where;
+    if (group.classList.contains('board-folder')) { toggleFolder(where); return; }
+    if (!closedSections.delete(where)) closedSections.add(where);
+    renderTabs(); saveToStorage();
   }
 });
 boardsList.addEventListener('dblclick', e => {
-  const name = e.target.closest('.board-tab-name');
-  if (name) openRenameModal(name.closest('.board-tab').dataset.id);
+  const name = e.target.closest('.board-tab-name'), row = name && name.closest('.board-tab');
+  if (row && row.dataset.id) openRenameModal(row.dataset.id);
 });
 boardsSearch.addEventListener('input', renderTabs);
 boardsSearch.addEventListener('keydown', e => { if (e.key === 'Escape' && boardsSearch.value) { e.preventDefault(); boardsSearch.value = ''; renderTabs(); } });
 
 // ── drag to file and reorder ──
-let listDrag = null; // { board: id } or { folder: id }
+// listDrag is { board: entry key } or { folder: id }
 function clearDropMarks() { boardsList.querySelectorAll('.drop-before,.drop-after,.drop-into').forEach(el => el.classList.remove('drop-before', 'drop-after', 'drop-into')); }
 // What would happen if the drag were released here: the element to mark, how, and the action.
 function dropTarget(e) {
   const section = e.target.closest('.board-group'); if (!section || !listDrag) return null;
+  const moving = listDrag;
   const lower = el => { const r = el.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
-  if (listDrag.folder) {
-    if (!section.classList.contains('board-folder') || section.dataset.where === listDrag.folder) return null;
+  if (moving.folder) {
+    if (!section.classList.contains('board-folder') || section.dataset.where === moving.folder) return null;
     const after = lower(section), next = folders[folders.findIndex(f => f.id === section.dataset.where) + 1];
-    return { el: section, mark: after ? 'drop-after' : 'drop-before', run: () => moveFolder(listDrag.folder, after ? (next ? next.id : null) : section.dataset.where) };
+    return { el: section, mark: after ? 'drop-after' : 'drop-before', run: () => moveFolder(moving.folder, after ? (next ? next.id : null) : section.dataset.where) };
   }
-  const where = section.dataset.where, row = e.target.closest('.board-tab');
-  if (!row) return { el: section, mark: 'drop-into', run: () => moveBoard(listDrag.board, where) };
-  if (row.dataset.id === listDrag.board) return null;
-  const after = lower(row), peers = boardsIn(where).filter(b => b.id !== listDrag.board);
-  const next = peers[peers.findIndex(b => b.id === row.dataset.id) + 1];
-  return { el: row, mark: after ? 'drop-after' : 'drop-before', run: () => moveBoard(listDrag.board, where, after ? (next ? next.id : null) : row.dataset.id) };
+  const where = section.dataset.where, row = e.target.closest('.board-tab'), dragged = entries().find(x => x.key === moving.board);
+  if (!dragged) return null;
+  // Dropping never shares a private board or takes a shared one offline: each kind has its own home.
+  if ((where === 'mine' || where === 'shared') && where !== homeOf(dragged)) return null;
+  if (!row || row.dataset.page || where === 'shared') return { el: section, mark: 'drop-into', run: () => moveEntry(moving.board, where) };
+  if (row.dataset.key === moving.board) return null;
+  const after = lower(row), peers = entriesIn(where).filter(x => x.key !== moving.board);
+  const next = peers[peers.findIndex(x => x.key === row.dataset.key) + 1];
+  return { el: row, mark: after ? 'drop-after' : 'drop-before', run: () => moveEntry(moving.board, where, after ? (next ? next.key : null) : row.dataset.key) };
 }
 boardsList.addEventListener('dragstart', e => {
   const row = e.target.closest('.board-tab'), head = e.target.closest('[data-folder]');
-  if (liveMode || !(row || head)) return;
+  if ((row && !row.dataset.key) || !(row || head)) return;
   closeBoardMenu();
-  listDrag = row ? { board: row.dataset.id } : { folder: head.dataset.folder };
+  listDrag = row ? { board: row.dataset.key } : { folder: head.dataset.folder };
   e.dataTransfer.effectAllowed = 'move';
-  e.dataTransfer.setData('text/plain', row ? row.querySelector('.board-tab-name').textContent : ''); // Firefox needs some data to start a drag
+  e.dataTransfer.setData('text/plain', row ? row.querySelector('.row-name').textContent : ''); // Firefox needs some data to start a drag
   requestAnimationFrame(() => (row || head).classList.add('dragging'));
 });
 boardsList.addEventListener('dragover', e => {
@@ -1127,9 +1236,20 @@ boardsList.addEventListener('dragleave', e => { if (!boardsList.contains(e.relat
 boardsList.addEventListener('drop', e => {
   const target = dropTarget(e);
   if (!target) return;
-  e.preventDefault(); target.run(); listDrag = null;
+  e.preventDefault(); clearDropMarks();
+  // Applied by finishDrag, on dragend: redrawing now would remove the dragged row, and the browser would never finish the drag.
+  pendingDrop = target.run;
+  setTimeout(() => { if (pendingDrop === target.run) finishDrag(); }, 500); // in case dragend does not come
 });
-boardsList.addEventListener('dragend', () => { listDrag = null; clearDropMarks(); boardsList.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging')); });
+let pendingDrop = null;
+function finishDrag() {
+  const run = pendingDrop; pendingDrop = null;
+  listDrag = null; listPressed = false;
+  clearDropMarks(); boardsList.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+  if (run) run();
+  listFree();
+}
+boardsList.addEventListener('dragend', finishDrag);
 
 // ── show / hide ──
 function setBoardsOpen(open, remember) {
@@ -1137,16 +1257,16 @@ function setBoardsOpen(open, remember) {
   const btn = document.getElementById('boards-btn');
   btn.classList.toggle('active', open); btn.setAttribute('aria-expanded', String(open));
   if (!open) closeBoardMenu();
+  if (open) Shared.watch(); else Shared.unwatch();
   if (remember && !narrow()) try { localStorage.setItem(BOARDS_PREF_KEY, open ? 'open' : 'closed'); } catch(e) {}
 }
 function boardsPref() { try { return !narrow() && localStorage.getItem(BOARDS_PREF_KEY) !== 'closed'; } catch(e) { return !narrow(); } }
 document.getElementById('boards-btn').addEventListener('click', () => {
   if (Library.open) { Library.setOpen(false); setBoardsOpen(true, true); return; }
   const open = !boardsPanel.classList.contains('on');
-  if (open && narrow()) Rooms.setOpen(false);
   setBoardsOpen(open, true);
 });
-document.getElementById('board-title').addEventListener('click', () => { if (activeBoardId) openRenameModal(activeBoardId); });
+document.getElementById('board-title').addEventListener('click', () => { if (liveMode) openRoomForm('edit', Live.code); else if (activeBoardId) openRenameModal(activeBoardId); });
 document.getElementById('add-folder-btn').addEventListener('click', () => addFolder());
 
 function switchBoard(id) {
@@ -1168,10 +1288,11 @@ function nextBoardName() {
 }
 
 function addBoard(folderId) {
-  if (liveMode) { Live.addBoard(); return; }
+  if (liveMode) Live.leave(); // new boards are private until they are shared
   captureBoard(activeBoardId);
   const b = defaultBoard(nextBoardName());
   if (folderId) { b.folderId = folderId; delete folders.find(f => f.id === folderId).collapsed; }
+  else closedSections.delete('mine');
   boardsSearch.value = '';
   boards.push(b);
   activeBoardId = b.id;
@@ -1181,17 +1302,19 @@ function addBoard(folderId) {
 }
 
 function deleteBoard(id) {
-  if (boards.length === 1) { alert("You need at least one board."); return; }
-  if (!confirm(`Delete "${boards.find(b=>b.id===id)?.name}"? This cannot be undone.`)) return;
-  if (liveMode) { Live.deleteBoard(id); return; }
-  const idx = boards.findIndex(b => b.id === id);
-  boards.splice(idx, 1);
-  if (activeBoardId === id) {
-    activeBoardId = boards[Math.max(0, idx - 1)].id;
-    restoreBoard(boards.find(b => b.id === activeBoardId));
-  }
+  const mine = privateBoards(), idx = mine.findIndex(b => b.id === id);
+  if (mine.length === 1) { alert("You need at least one board."); return; }
+  if (!confirm(`Delete "${mine[idx].name}"? This cannot be undone.`)) return;
+  mine.splice(idx, 1);
+  const next = mine[Math.max(0, idx - 1)].id;
+  if (liveMode) { if (localActiveBackup === id) localActiveBackup = next; }
+  else if (activeBoardId === id) { activeBoardId = next; restoreBoard(boards.find(b => b.id === next)); }
   renderTabs();
   saveToStorage();
+}
+function deletePage(id) {
+  if (!liveMode || boards.length === 1) return;
+  if (confirm(`Delete the page "${boards.find(b => b.id === id)?.name}" for everyone? This cannot be undone.`)) Live.deleteBoard(id);
 }
 
 function duplicateBoard() {
@@ -1202,12 +1325,11 @@ function duplicateBoard() {
   copy.id = uid();
   copy.name = src.name + ' copy';
   delete copy.pinned; // the copy lands in the original's folder
-  const idx = boards.findIndex(b => b.id === activeBoardId);
-  boards.splice(idx + 1, 0, copy);
+  const list = entries(), after = list[list.findIndex(e => e.key === 'b:' + src.id) + 1];
+  boards.push(copy);
   activeBoardId = copy.id;
   restoreBoard(copy);
-  renderTabs();
-  saveToStorage();
+  moveEntry('b:' + copy.id, copy.folderId || 'mine', after ? after.key : null);
 }
 
 // ════════════════════════════════════════════════
@@ -1223,11 +1345,9 @@ function openNameModal(title, value, placeholder, save) {
   modalCallback = val => { if (val.trim()) save(val.trim()); };
 }
 function openRenameModal(boardId) {
-  openNameModal('Rename board', boards.find(b => b.id === boardId).name, 'Board name', name => {
-    const b = boards.find(b => b.id === boardId); // looked up again: in a room the list may have been rebuilt meanwhile
-    if (!b) return;
-    b.name = name; renderTabs();
-    if (liveMode) Live.renameBoard(b.id, b.name); else saveToStorage();
+  openNameModal('Rename board', privateBoards().find(b => b.id === boardId).name, 'Board name', name => {
+    const b = privateBoards().find(b => b.id === boardId);
+    if (b) { b.name = name; renderTabs(); saveToStorage(); }
   });
 }
 document.getElementById('modal-cancel').addEventListener('click', () => { document.getElementById('modal-overlay').classList.remove('open'); });
@@ -1257,7 +1377,8 @@ function importedBoard(raw, suffix = '') {
   return { id: uid(), name: (cleanName(raw.name, 200) || 'Imported') + suffix, bg: toHex(raw.bg) || '#141414', panX: num(pan.x), panY: num(pan.y),
     items: (Array.isArray(raw.items) ? raw.items : []).map(normalizeItem).filter(Boolean) };
 }
-function addImportedBoards(added) {
+async function addImportedBoards(added) {
+  await booted;
   if (!added.length) { alert('Invalid file. Expected a board or workspace JSON.'); return; }
   if (liveMode) { Live.importBoards(added); return; }
   captureBoard(activeBoardId);
@@ -1868,8 +1989,10 @@ canvas.addEventListener('dragleave',e=>{if(!canvas.contains(e.relatedTarget))can
 canvas.addEventListener('drop',e=>{e.preventDefault();canvas.classList.remove('drag-over');loadFiles(e.dataTransfer.files);});
 
 // ════════════════════════════════════════════════
-// LIVE ROOMS  (shared boards for a class, via Firebase Realtime Database)
+// SHARED BOARDS  (one board edited by a whole class, via Firebase Realtime Database)
 // ════════════════════════════════════════════════
+// Shared boards were first called "rooms". The database paths and some names in this code still say so,
+// because every existing board, code and link depends on them. A room's "boards" are now called pages.
 // Data layout in the database:
 //   rooms/{CODE}/meta               { name, names, createdAt }
 //   rooms/{CODE}/boards/{boardId}   { name, bg, order }
@@ -1879,7 +2002,7 @@ canvas.addEventListener('drop',e=>{e.preventDefault();canvas.classList.remove('d
 // Every client edits the same tree. Writes are per item, so dragging one image
 // never re-uploads the rest of the board. Last write wins.
 // The directory is a small index of every room, one entry per room, kept apart
-// from the rooms so the Rooms panel can list them all without downloading a
+// from the rooms so the Boards panel can list them all without downloading a
 // single image. "names" is free text: the people working in that room.
 
 const ROOM_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -1900,12 +2023,12 @@ const Live = {
     if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
     this.db = firebase.database();
   },
-  roomUrl(code) { return location.origin + location.pathname + '?room=' + code; },
+  shareUrl(code) { return location.origin + location.pathname + '?board=' + code; }, // links that say ?room= keep working
   normalizeCode(str) { return (str || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); },
   now() { return firebase.database.ServerValue.TIMESTAMP; },
   dirRef(code) { return this.db.ref('directory/' + code); },
 
-  // ── directory (what the Rooms panel lists) ──
+  // ── directory (what the Boards panel lists) ──
   // Best effort on purpose: a database whose rules predate the directory refuses
   // these writes, and the room itself must keep working regardless.
   async writeDirectory(code, data, replace) {
@@ -1920,17 +2043,26 @@ const Live = {
     if (this.code !== code) return;
     this.info = { name: v.name || '', names: v.names || '' };
     updateLiveUI();
-    this.writeDirectory(code, { name: v.name || 'Untitled room', names: v.names || '', createdAt: v.createdAt || this.now(), updatedAt: this.now() }, true);
+    this.writeDirectory(code, { name: v.name || 'Untitled board', names: v.names || '', createdAt: v.createdAt || this.now(), updatedAt: this.now() }, true);
   },
-  // Rename the room or change who is listed on it. Mirrored into meta so the room carries it too.
-  async setInfo(info) {
-    if (!liveMode || !this.roomRef) return;
-    const name = cleanName(info.name, 80) || this.info.name || 'Untitled room';
+  // Rename a shared board or change who is listed on it. Mirrored into meta so the board carries it too.
+  async setInfo(info, code = this.code) {
+    if (!code) return;
+    this.init();
+    const here = liveMode && this.code === code, before = here ? this.info : (Shared.find(code) || {});
+    const name = cleanName(info.name, 80) || before.name || 'Untitled board';
     const names = cleanName(info.names, 120);
-    this.info = { name, names };
-    updateLiveUI();
-    this.roomRef.child('meta').update({ name, names }).catch(() => {});
-    await this.writeDirectory(this.code, { name, names, updatedAt: this.now() });
+    if (here) { this.info = { name, names }; updateLiveUI(); }
+    const room = this.db.ref('rooms/' + code);
+    room.child('meta').update({ name, names }).catch(() => {});
+    if (name !== before.name) {
+      // With a single page, the page is the board, so its name follows.
+      try {
+        const pages = Object.keys((await room.child('boards').once('value')).val() || {});
+        if (pages.length === 1) await room.child('boards/' + pages[0]).update({ name });
+      } catch(err) { console.warn('Could not rename the page', err); }
+    }
+    await this.writeDirectory(code, { name, names, updatedAt: this.now() });
   },
   // Bump the room's "last active" time, at most once a minute, so the list sorts by real use.
   touch() {
@@ -1947,14 +2079,14 @@ const Live = {
       const snap = await this.db.ref('rooms/' + c + '/meta').once('value');
       if (!snap.exists()) return c;
     }
-    throw new Error('Could not find a free room code, please try again.');
+    throw new Error('Could not find a free code, please try again.');
   },
 
   // Create a new room seeded with one board, list it in the directory, then join it.
   async create(board, info = {}, joinRoom = true) {
     this.init();
     const code = await this.generateCode();
-    const name = cleanName(info.name, 80) || board.name || 'Untitled room';
+    const name = cleanName(info.name, 80) || board.name || 'Untitled board';
     const names = cleanName(info.names, 120);
     const items = {};
     (board.items || []).forEach(it => { const id = it.id || uid(); items[id] = { ...it, id }; });
@@ -1972,9 +2104,9 @@ const Live = {
   async join(code, preferredBoardId) {
     this.init();
     code = this.normalizeCode(code);
-    if (!code) throw new Error('Enter a room code.');
+    if (!code) throw new Error('Enter a board code.');
     const snap = await this.db.ref('rooms/' + code + '/boards').once('value');
-    if (!snap.exists()) throw new Error('No room with code ' + code + '.');
+    if (!snap.exists()) throw new Error('No shared board with code ' + code + '.');
 
     if (liveMode) this.leave({ silent: true });
     else { saveToStorage(); localBoardsBackup = boards; localActiveBackup = activeBoardId; }
@@ -1999,7 +2131,7 @@ const Live = {
       updateLiveUI();
     };
     this.db.ref('.info/connected').on('value', this.connCb);
-    // Detached by callback on leave: the Rooms panel watches the same path and must keep its listener.
+    // Detached by callback on leave: the Boards panel watches the same path and must keep its listener.
     this.presCb = this.roomRef.child('presence').on('value', s => { this.online = s.numChildren(); updateLiveUI(); });
 
     // Room name and names come from the directory, so an edit by a partner shows up here too.
@@ -2012,10 +2144,10 @@ const Live = {
     };
     this.infoRef.on('value', this.infoCb, () => { this.infoRef = null; this.infoCb = null; this.backfillDirectory(code); });
 
-    history.replaceState(null, '', this.roomUrl(code));
+    history.replaceState(null, '', this.shareUrl(code));
     rememberRoom(code);
     updateLiveUI();
-    Rooms.setOpen(false);
+    renderTabs();
     ImageCatalog.ensureRoom(this.db.ref('rooms/' + code)).catch(err => console.warn('Image library indexing failed', err));
   },
 
@@ -2043,7 +2175,6 @@ const Live = {
     renderTabs();
     history.replaceState(null, '', location.pathname);
     updateLiveUI();
-    Rooms.setOpen(Rooms.prefOpen());
     refreshFromStore();
   },
 
@@ -2069,7 +2200,7 @@ const Live = {
       this.enterBoard(want);
     } else {
       applyBoardBg(active.bg);
-      renderTabs();
+      renderTitle(); renderSoon(); // possibly someone else's change
     }
   },
 
@@ -2249,21 +2380,22 @@ const shareBtn = document.getElementById('share-btn');
 function updateLiveUI() {
   liveBar.classList.toggle('on', liveMode);
   shareBtn.classList.toggle('live', liveMode);
-  shareBtn.textContent = liveMode ? 'Live · ' + Live.code : 'Share';
+  shareBtn.textContent = liveMode ? 'Shared · ' + Live.code : 'Share';
+  renderTitle(); renderSoon();
   if (!liveMode) return;
   document.getElementById('live-code').textContent = Live.code;
   document.getElementById('live-title').textContent = Live.info.name || '';
   const nm = document.getElementById('live-names');
   nm.textContent = Live.info.names || 'no names yet';
   nm.classList.toggle('empty', !Live.info.names);
-  document.getElementById('live-link').textContent = Live.roomUrl(Live.code);
+  document.getElementById('live-link').textContent = Live.shareUrl(Live.code);
   const st = document.getElementById('live-status');
   if (Live.connected) { st.textContent = Live.online + ' online'; st.classList.remove('offline'); }
   else { st.textContent = 'reconnecting…'; st.classList.add('offline'); }
 }
-document.getElementById('live-copy-btn').addEventListener('click', e => copyText(Live.roomUrl(Live.code), e.target));
+document.getElementById('live-copy-btn').addEventListener('click', e => copyText(Live.shareUrl(Live.code), e.target));
 document.getElementById('live-leave-btn').addEventListener('click', () => Live.leave());
-document.getElementById('live-names-btn').addEventListener('click', () => openRoomForm('edit'));
+document.getElementById('live-names-btn').addEventListener('click', () => openRoomForm('edit', Live.code));
 
 // ── share modal ──
 const shareOverlay = document.getElementById('share-overlay');
@@ -2279,7 +2411,7 @@ function esc(str) { return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<
 function renderShareModal() {
   const setupHtml = `
     <h3>Set up live sharing</h3>
-    <p>Live rooms need a free Firebase database so every laptop in the room can read and write the same board. One-time setup, about five minutes:</p>
+    <p>Shared boards need a free Firebase database so every laptop in the class can read and write the same board. One-time setup, about five minutes:</p>
     <ol>
       <li>Go to <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> and create a project.</li>
       <li>Build → Realtime Database → Create database → start in <b>test mode</b>.</li>
@@ -2298,38 +2430,38 @@ function renderShareModal() {
   const recents = recentRooms().filter(r => r.code !== Live.code);
   const recentHtml = recents.length ? `
     <div class="share-section">
-      <h4>Recent rooms</h4>
-      <div class="recent">${recents.map(r => `<button data-join="${esc(r.code)}">${esc(r.code)}</button>`).join('')}</div>
+      <h4>Recently opened</h4>
+      <div class="recent">${recents.map(r => `<button data-join="${esc(r.code)}" title="Code ${esc(r.code)}">${esc((Shared.find(r.code) || {}).name || r.code)}</button>`).join('')}</div>
     </div>` : '';
 
   const idleHtml = `
-    <h3>Share with a class</h3>
+    <h3>Share a board</h3>
     <div class="share-section first">
-      <h4>Start a live room from “${esc(cur ? cur.name : 'this board')}”</h4>
-      <p>You get a short code and a link. Anyone who opens the link sees the board and can add, move, and edit alongside everyone else, in real time. The room stays saved online for next lesson, and is listed under Rooms with the names you give it.</p>
-      <button class="primary" id="share-create">Create room</button>
+      <h4>Share “${esc(cur ? cur.name : 'this board')}”</h4>
+      <p>You get a short code and a link. Anyone who opens the link sees the board and can add, move, and edit alongside everyone else, in real time. It stays online for next lesson and is listed under Shared for the whole class.</p>
+      <button class="primary" id="share-create">Share this board</button>
     </div>
     <div class="share-section">
-      <h4>Join a room</h4>
-      <div class="row"><input type="text" id="share-code" placeholder="ROOM CODE" maxlength="12" autocomplete="off"><button class="primary" id="share-join">Join</button></div>
+      <h4>Open a shared board</h4>
+      <div class="row"><input type="text" id="share-code" placeholder="CODE" maxlength="12" autocomplete="off"><button class="primary" id="share-join">Open</button></div>
     </div>
     ${recentHtml}
     <div class="share-error" id="share-error"></div>
     <div class="modal-btns"><button id="share-close">Cancel</button></div>`;
 
   const liveHtml = `
-    <h3>Live room</h3>
+    <h3>Shared board</h3>
     <div class="big-code">${esc(Live.code || '')}</div>
-    <p style="text-align:center">Students open this link, or open the board and enter the code under Share → Join.</p>
-    <div class="share-link" id="share-link-text">${esc(Live.roomUrl(Live.code || ''))}</div>
+    <p style="text-align:center">Students open this link, or open the board and enter the code under Share.</p>
+    <div class="share-link" id="share-link-text">${esc(Live.shareUrl(Live.code || ''))}</div>
     <div class="row" style="justify-content:center">
       <button id="share-copy">Copy link</button>
       <button id="share-copy-code">Copy code</button>
     </div>
     <div class="share-section" style="margin-top:14px">
-      <p>Leaving takes you back to your own boards. The room and everything on it stays online, and you can rejoin with the code any time.</p>
+      <p>Leaving takes you back to your own boards. This board and everything on it stays online; open it again from the Boards list or with the code.</p>
       <div class="modal-btns">
-        <button class="danger" id="share-leave">Leave room</button>
+        <button class="danger" id="share-leave">Leave board</button>
         <button class="primary" id="share-close">Done</button>
       </div>
     </div>`;
@@ -2343,11 +2475,11 @@ function renderShareModal() {
 
   if ($('share-close')) $('share-close').addEventListener('click', closeShareModal);
   if ($('share-leave')) $('share-leave').addEventListener('click', () => { Live.leave(); closeShareModal(); });
-  if ($('share-copy')) $('share-copy').addEventListener('click', e => copyText(Live.roomUrl(Live.code), e.target));
+  if ($('share-copy')) $('share-copy').addEventListener('click', e => copyText(Live.shareUrl(Live.code), e.target));
   if ($('share-copy-code')) $('share-copy-code').addEventListener('click', e => copyText(Live.code, e.target));
 
   const createBtn = $('share-create');
-  if (createBtn) createBtn.addEventListener('click', () => { closeShareModal(); openRoomForm('create'); });
+  if (createBtn) createBtn.addEventListener('click', () => { closeShareModal(); openRoomForm('share'); });
   const joinBtn = $('share-join'), codeInp = $('share-code');
   const doJoin = async code => {
     busy(joinBtn, true);
@@ -2370,27 +2502,30 @@ function friendlyError(err) {
 }
 
 // ════════════════════════════════════════════════
-// ROOM DETAILS FORM  (new room, or rename the current one and say who is on it)
+// SHARED BOARD DETAILS FORM
 // ════════════════════════════════════════════════
+// 'share' puts a copy of the private board on screen online, 'new' starts an empty shared board, 'edit' changes one.
 const roomOverlay = document.getElementById('room-overlay');
-let roomFormMode = 'create';
+let roomFormMode = 'new', roomFormCode = null;
 
-function openRoomForm(mode) {
-  roomFormMode = mode;
-  const nameInp = document.getElementById('room-name-input');
-  const namesInp = document.getElementById('room-names-input');
-  const editing = mode === 'edit';
-  document.getElementById('room-modal-title').textContent = editing ? 'Room details' : 'New room';
-  document.getElementById('room-modal-help').textContent = editing
-    ? 'Everyone in the room and the Rooms list see the change straight away.'
-    : (liveMode ? 'Starts a fresh, empty room with a new code and link. You leave this one; it stays online.'
-                : 'The board on screen goes online with a code and a link, and appears in the Rooms list for the whole class.');
-  document.getElementById('room-confirm').textContent = editing ? 'Save' : 'Create room';
-  nameInp.value = editing ? Live.info.name : '';
-  namesInp.value = editing ? Live.info.names : '';
+function openRoomForm(mode, code) {
+  roomFormMode = mode; roomFormCode = code || null;
+  const nameInp = document.getElementById('room-name-input'), namesInp = document.getElementById('room-names-input');
+  const [title, help, action] = {
+    edit: ['Board details', 'Everyone sees the change straight away.', 'Save'],
+    share: ['Share this board', 'A shared copy goes online with a code and a link, and is listed under Shared for the whole class. Your private copy stays in My boards.', 'Share'],
+    new: ['New shared board', 'Starts an empty board with its own code and link, listed under Shared for the whole class.', 'Create']
+  }[mode];
+  document.getElementById('room-modal-title').textContent = title;
+  document.getElementById('room-modal-help').textContent = help;
+  document.getElementById('room-confirm').textContent = action;
+  const info = mode === 'edit' ? (liveMode && Live.code === code ? Live.info : Shared.find(code) || {}) : {};
+  const current = mode === 'share' ? boards.find(b => b.id === activeBoardId).name : '';
+  nameInp.value = info.name || (/^Board \d+$/.test(current) ? '' : current);
+  namesInp.value = info.names || '';
   document.getElementById('room-error').textContent = '';
   roomOverlay.classList.add('open');
-  setTimeout(() => { nameInp.focus(); if (editing) nameInp.select(); }, 50);
+  setTimeout(() => { nameInp.focus(); nameInp.select(); }, 50);
 }
 function closeRoomForm() { roomOverlay.classList.remove('open'); }
 
@@ -2399,20 +2534,19 @@ async function submitRoomForm() {
   const errEl = document.getElementById('room-error');
   const nameInp = document.getElementById('room-name-input');
   const names = cleanName(document.getElementById('room-names-input').value, 120);
-  const name = cleanName(nameInp.value, 80) || names; // a room named after its people is fine
-  if (!name) { errEl.textContent = 'Give the room a name, or say who is working on it.'; nameInp.focus(); return; }
-  if (!Live.available()) { errEl.textContent = Live.configured() ? 'The Firebase library did not load. Check the connection and reload.' : 'Live rooms are not set up yet (see Share).'; return; }
+  const name = cleanName(nameInp.value, 80) || names; // a board named after its people is fine
+  if (!name) { errEl.textContent = 'Give the board a name, or say who is working on it.'; nameInp.focus(); return; }
+  if (!Live.available()) { errEl.textContent = Live.configured() ? 'The Firebase library did not load. Check the connection and reload.' : 'Sharing is not set up yet (see Share).'; return; }
   const label = btn.textContent;
   btn.disabled = true; btn.textContent = 'Please wait…';
   try {
-    if (roomFormMode === 'edit') await Live.setInfo({ name, names });
+    if (roomFormMode === 'edit') await Live.setInfo({ name, names }, roomFormCode);
     else {
-      let board;
-      if (liveMode) board = defaultBoard(name); // from inside a room: start clean rather than copy someone else's board
-      else {
+      let board = defaultBoard(name);
+      if (roomFormMode === 'share' && !liveMode) {
         captureBoard(activeBoardId);
         board = JSON.parse(JSON.stringify(boards.find(b => b.id === activeBoardId)));
-        if (!(board.items || []).length && /^Board \d+$/.test(board.name)) board.name = name; // an untouched default board takes the room's name
+        board.name = name;
       }
       await Live.create(board, { name, names });
     }
@@ -2430,32 +2564,25 @@ roomOverlay.addEventListener('click', e => { if (e.target === roomOverlay) close
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && roomOverlay.classList.contains('open')) closeRoomForm(); });
 
 // ════════════════════════════════════════════════
-// ROOMS PANEL  (every live room, from the directory; open by default on the main page)
+// SHARED BOARD LIST  (every shared board, from the directory, while the Boards panel is open)
 // ════════════════════════════════════════════════
-const ROOMS_PREF_KEY = 'constellation_rooms_panel';
-const roomsPanel = document.getElementById('rooms-panel');
-const roomsList = document.getElementById('rooms-list');
-const roomsCountEl = document.getElementById('rooms-count');
-const roomsBtn = document.getElementById('rooms-btn');
+const Shared = {
+  ref: null, cb: null, list: [], presence: new Map(), state: 'idle', error: '',
 
-const Rooms = {
-  open: false, ref: null, cb: null, list: [], presence: new Map(), state: 'idle', error: '', renderTimer: null,
-
-  prefOpen() { try { return localStorage.getItem(ROOMS_PREF_KEY) !== 'closed'; } catch(e) { return true; } },
-  savePref(open) { try { localStorage.setItem(ROOMS_PREF_KEY, open ? 'open' : 'closed'); } catch(e) {} },
-
-  // remember=true records the choice for the main page; joining a room hides the panel without recording anything.
-  setOpen(open, remember) {
-    this.open = open;
-    if (remember) this.savePref(open);
-    roomsPanel.classList.toggle('on', open);
-    roomsBtn.classList.toggle('active', open);
-    if (open) this.watch(); else this.unwatch();
-    this.render();
+  find(code) { return this.list.find(s => s.code === code) || sharedRefs.find(r => r.code === code); },
+  // The directory, plus boards it does not know: pinned or filed ones while it loads, and an old one just opened by code.
+  all() {
+    const known = new Set(this.list.map(s => s.code)), extra = sharedRefs.filter(r => !known.has(r.code)).map(({ code, name, names }) => ({ code, name, names }));
+    if (liveMode && Live.code && !known.has(Live.code) && !extra.some(r => r.code === Live.code)) extra.push({ code: Live.code, name: Live.info.name || Live.code, names: Live.info.names });
+    return [...this.list, ...extra];
+  },
+  online(code) {
+    if (liveMode && Live.code === code) return Live.online;
+    const p = this.presence.get(code); return p ? p.n : 0;
   },
 
   watch() {
-    if (this.ref || !Live.available()) { this.render(); return; }
+    if (this.ref || !Live.available()) return;
     Live.init();
     this.state = 'loading'; this.error = '';
     this.ref = Live.db.ref('directory');
@@ -2463,78 +2590,51 @@ const Rooms = {
       const list = [];
       s.forEach(c => {
         const v = c.val() || {};
-        list.push({ code: c.key, name: v.name || 'Untitled room', names: v.names || '', updatedAt: v.updatedAt || v.createdAt || 0 });
+        list.push({ code: c.key, name: v.name || 'Untitled board', names: v.names || '', updatedAt: v.updatedAt || v.createdAt || 0 });
       });
       list.sort((a, b) => b.updatedAt - a.updatedAt);
       this.list = list; this.state = 'ok';
+      sharedRefs.forEach(r => { const now = list.find(x => x.code === r.code); if (now) { r.name = now.name; r.names = now.names; } });
       this.syncPresence();
-      this.render();
+      renderSoon();
     };
     this.ref.on('value', this.cb, err => {
       this.state = 'error'; this.error = (err && err.message) || String(err);
       this.ref = null; this.cb = null;
-      this.render();
+      renderSoon();
     });
   },
   unwatch() {
     if (this.ref) this.ref.off('value', this.cb);
     this.ref = null; this.cb = null;
     this.presence.forEach(p => p.ref.off('value', p.cb)); this.presence.clear();
-    this.state = 'idle'; this.list = [];
+    this.state = 'idle';
   },
 
-  // One small listener per listed room so the list shows who is in a room right now.
+  // One small listener per board so the list shows how many people are on it right now.
   syncPresence() {
-    const want = new Set(this.list.slice(0, 80).map(r => r.code));
+    const want = new Set([...sharedRefs, ...this.list.slice(0, 80)].map(r => r.code));
     this.presence.forEach((p, code) => { if (!want.has(code)) { p.ref.off('value', p.cb); this.presence.delete(code); } });
     want.forEach(code => {
       if (this.presence.has(code)) return;
       const p = { ref: Live.db.ref('rooms/' + code + '/presence'), cb: null, n: 0 };
-      p.cb = s => { p.n = s.numChildren(); this.renderSoon(); };
+      p.cb = s => { p.n = s.numChildren(); renderSoon(); };
       p.ref.on('value', p.cb, () => {});
       this.presence.set(code, p);
     });
   },
-  renderSoon() { clearTimeout(this.renderTimer); this.renderTimer = setTimeout(() => this.render(), 80); },
 
-  render() {
-    if (!this.open) return;
-    roomsCountEl.textContent = this.state === 'ok' && this.list.length ? String(this.list.length) : '';
-    let html;
-    if (!Live.configured()) html = `<p class="rooms-msg">Live rooms are not set up yet. Click <b>Share</b> for the one-time setup.</p>`;
-    else if (!Live.available()) html = `<p class="rooms-msg">The Firebase library did not load, so rooms cannot be listed. Check the connection, or whether the network blocks <code>gstatic.com</code>, then reload.</p>`;
-    else if (this.state === 'loading') html = `<p class="rooms-msg">Loading rooms…</p>`;
-    else if (this.state === 'error') html = /permission/i.test(this.error)
-      ? `<p class="rooms-msg">The room list needs one more database rule. In the Firebase console, add the <code>directory</code> block from the README to the Realtime Database rules and publish. Rooms keep working meanwhile: join with a code or a link.</p>`
-      : `<p class="rooms-msg">Could not load the room list: ${esc(this.error)}</p>`;
-    else if (!this.list.length) html = `<p class="rooms-msg">No rooms yet. Make one with <b>New room</b>, name it, and list who is working on it.</p>`;
-    else html = this.list.map(r => this.card(r)).join('');
-    roomsList.innerHTML = html;
-    roomsList.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => this.openRoom(b.dataset.open)));
-  },
-  card(r) {
-    const here = liveMode && Live.code === r.code;
-    const p = this.presence.get(r.code);
-    const online = p ? p.n : 0;
-    return `<button class="room-card${here ? ' here' : ''}" data-open="${esc(r.code)}" title="${here ? 'You are in this room' : 'Open this room'}">
-      <span class="room-name">${esc(r.name)}</span>
-      <span class="room-names${r.names ? '' : ' empty'}">${r.names ? esc(r.names) : 'no names yet'}</span>
-      <span class="room-meta"><span class="room-code">${esc(r.code)}</span><span>${here ? 'you are here' : esc(timeAgo(r.updatedAt))}</span>${online ? `<span class="room-online">${online} online</span>` : ''}</span>
-    </button>`;
-  },
-  async openRoom(code) {
-    if (liveMode && Live.code === code) { this.setOpen(false); return; }
-    try { await Live.join(code); }
-    catch(err) { console.error(err); alert(friendlyError(err)); }
+  message() {
+    if (!Live.configured()) return 'Sharing is not set up yet. Click Share for the one-time setup.';
+    if (!Live.available()) return 'Shared boards could not load. Check the connection, or whether the network blocks gstatic.com, then reload.';
+    if (this.state === 'loading') return 'Loading…';
+    if (this.state === 'error') return /permission/i.test(this.error)
+      ? 'The list needs one more database rule: add the "directory" block from the README in the Firebase console. Boards still open with a code or link.'
+      : 'Could not load the list: ' + this.error;
+    return this.all().length ? '' : 'No shared boards yet. Start one with +, or open a board and click Share.';
   }
 };
-roomsBtn.addEventListener('click', () => {
-  if (Library.open) { Library.setOpen(false); Rooms.setOpen(true, !liveMode); }
-  else { if (!Rooms.open && narrow()) setBoardsOpen(false); Rooms.setOpen(!Rooms.open, !liveMode); }
-});
-document.getElementById('rooms-close').addEventListener('click', () => Rooms.setOpen(false, !liveMode));
-document.getElementById('rooms-new-btn').addEventListener('click', () => openRoomForm('create'));
-setInterval(() => { if (Rooms.open && Rooms.state === 'ok') Rooms.render(); }, 60000); // keep "5 min ago" honest
+setInterval(() => { if (Shared.state === 'ok') renderSoon(); }, 60000); // keep "5 min ago" honest
 
 // ════════════════════════════════════════════════
 // BOOT
@@ -2542,7 +2642,7 @@ setInterval(() => { if (Rooms.open && Rooms.state === 'ok') Rooms.render(); }, 6
 // Boards load asynchronously; until they are in, the page is inert so nothing can be edited or saved over them.
 const bootParts = ['board-bar', 'toolbar', 'stage'].map(id => document.getElementById(id));
 bootParts.forEach(el => { el.inert = true; });
-(async function boot() {
+const booted = (async function boot() {
   if (typeof Library === 'undefined') throw new Error('image-library.js did not load.');
   const state = await Store.load();
   activeBoardId = useWorkspace(state);
@@ -2551,13 +2651,12 @@ bootParts.forEach(el => { el.inert = true; });
   renderTabs();
   updateLiveUI();
   Library.init();
-  Rooms.setOpen(Rooms.prefOpen());
   bootParts.forEach(el => { el.inert = false; });
   if (Store.mode === 'blocked') showNotice('Your saved boards could not be opened. They have not been deleted. Close other Constellation tabs and reload; anything you add now will not be saved.', [['Reload', () => location.reload()]]);
   else saveToStorage(); // the first run after the move to IndexedDB copies the old boards across
 
   // Opened from a share link? Join straight away.
-  const code = new URLSearchParams(location.search).get('room');
+  const params = new URLSearchParams(location.search), code = params.get('board') || params.get('room');
   if (!code) return;
   if (!Live.available()) { openShareModal(); return; }
   Live.join(code).catch(err => {
