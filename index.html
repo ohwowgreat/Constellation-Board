@@ -27,42 +27,76 @@ body { font-family: var(--sans); background: var(--bg); color: var(--text); heig
 
 /* ── BOARD BAR ── */
 #board-bar {
-  display: flex; align-items: center; gap: 0;
+  display: flex; align-items: center; gap: 8px;
   background: #111; border-bottom: 1px solid var(--border);
   padding: 0 12px; flex-shrink: 0; overflow-x: auto; min-height: 38px;
 }
 #board-bar::-webkit-scrollbar { height: 3px; }
 #board-bar::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 2px; }
-.board-tab {
-  display: flex; align-items: center; gap: 6px;
-  padding: 0 14px; height: 38px; cursor: pointer;
-  font-size: 12px; color: var(--text-muted);
-  border-right: 1px solid var(--border);
-  white-space: nowrap; flex-shrink: 0;
-  transition: color 0.15s, background 0.15s;
-  position: relative;
+#boards-btn { display: flex; align-items: center; gap: 7px; font-size: 11px; padding: 4px 10px; border-radius: 5px; color: var(--text-muted); flex-shrink: 0; }
+#boards-btn.active { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,0.06); }
+#board-title { border: none; padding: 4px 6px; font-size: 13px; font-weight: 500; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
+
+/* ── NOTICE (storage problems) ── */
+#notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 9px 16px; background: #3a1410; border-bottom: 1px solid #ff6060; color: #ffe3df; font-size: 13px; line-height: 1.45; flex-shrink: 0; }
+#notice[hidden] { display: none; }
+#notice-actions { display: flex; gap: 8px; }
+#notice-actions button { border-color: rgba(255,255,255,0.35); color: #fff; }
+
+/* ── BOARDS PANEL (pins and folders) ── */
+#boards-panel { display: none; flex-direction: column; width: 248px; flex-shrink: 0; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
+#boards-panel.on { display: flex; }
+#stage:has(#image-library:not([hidden])) #boards-panel { visibility: hidden; } /* covered by the library: keep it out of the tab order */
+#boards-head { display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+#boards-head h2 { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; margin-right: auto; }
+#boards-panel .icon-btn { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: none; border-radius: 5px; color: var(--text-muted); flex-shrink: 0; }
+#boards-panel .icon-btn[hidden] { display: none; }
+#boards-panel .icon-btn:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+#boards-panel svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
+#boards-search-wrap { padding: 10px 10px 4px; flex-shrink: 0; }
+#boards-search { width: 100%; height: 30px; padding: 0 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font: 12px var(--sans); color-scheme: dark; }
+#boards-search::placeholder { color: #8f8f8f; }
+#boards-list { flex: 1; overflow-y: auto; padding: 4px 6px 24px; scrollbar-width: thin; scrollbar-color: #555 transparent; }
+.board-group { border-radius: 7px; padding-bottom: 6px; }
+.board-group-head { display: flex; align-items: center; height: 30px; padding-left: 8px; border-radius: 6px; font-size: 11px; color: var(--text-muted); }
+.board-folder .board-group-head { padding-left: 0; }
+.board-folder .board-group-head:hover { background: rgba(255,255,255,0.04); }
+.folder-toggle { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; height: 100%; padding: 0 4px 0 6px; border: none; font-size: 12px; font-weight: 500; text-align: left; }
+.folder-toggle:hover { background: transparent; }
+.folder-toggle .chevron { transition: transform 0.12s; color: var(--text-muted); }
+.folder-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+.folder-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.folder-count { font-family: var(--mono); font-size: 10px; font-weight: 400; color: var(--text-muted); }
+.board-empty { font-size: 12px; line-height: 1.5; color: var(--text-muted); padding: 5px 10px 5px 27px; }
+.board-tab { position: relative; display: flex; align-items: center; height: 32px; border-radius: 6px; color: #b4b4b4; }
+.board-folder .board-tab { padding-left: 17px; }
+.board-tab:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+.board-tab.active { background: var(--accent-dim); color: #fff; }
+.board-tab-name { flex: 1; min-width: 0; height: 100%; padding: 0 4px 0 10px; border: none; color: inherit; font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-tab-name:hover { background: transparent; }
+.board-tab-place { font-size: 11px; color: var(--text-muted); max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 4px; }
+.board-tab .icon-btn, .board-group-head .icon-btn { opacity: 0; }
+.board-tab:hover .icon-btn, .board-tab:focus-within .icon-btn, .board-tab.active .icon-btn, .board-tab.menu-open .icon-btn,
+.board-group-head:hover .icon-btn, .board-group-head:focus-within .icon-btn { opacity: 1; }
+#boards-panel .pin-btn[aria-pressed="true"] { opacity: 1; color: var(--accent); }
+#boards-panel .pin-btn[aria-pressed="true"] svg { fill: currentColor; }
+@media (hover: none) { .board-tab .icon-btn, .board-group-head .icon-btn { opacity: 1; } }
+#boards-panel :focus-visible, #board-menu :focus-visible, #boards-btn:focus-visible, #board-title:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dragging { opacity: 0.4; }
+.drop-before { box-shadow: 0 -2px 0 var(--accent); }
+.drop-after { box-shadow: 0 2px 0 var(--accent); }
+.drop-into { background: var(--accent-dim); }
+#board-menu { position: fixed; z-index: 90; min-width: 190px; max-width: 260px; max-height: min(420px, calc(100vh - 16px)); overflow-y: auto; padding: 5px; background: var(--surface2); border: 1px solid var(--border-hover); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
+#board-menu[hidden] { display: none; }
+#board-menu button { display: block; width: 100%; padding: 7px 10px; border: none; text-align: left; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#board-menu button:hover, #board-menu button:focus-visible { background: rgba(255,255,255,0.08); }
+#board-menu button:disabled { color: #777; background: transparent; cursor: default; }
+#board-menu button.danger { color: #ff8a80; }
+#board-menu .menu-label { padding: 8px 10px 4px; font-size: 11px; color: var(--text-muted); }
+#board-menu hr { border: none; border-top: 1px solid var(--border); margin: 5px 0; }
+@media (max-width: 720px) {
+  #boards-panel { position: absolute; left: 0; top: 0; bottom: 0; z-index: 50; width: min(280px, 86vw); box-shadow: 8px 0 24px rgba(0,0,0,0.4); }
 }
-.board-tab:hover { color: var(--text); background: rgba(255,255,255,0.03); }
-.board-tab.active { color: var(--text); background: var(--surface); }
-.board-tab.active::after {
-  content: ''; position: absolute; bottom: 0; left: 0; right: 0;
-  height: 2px; background: var(--accent);
-}
-.board-tab-name { outline: none; background: transparent; border: none; color: inherit; font: inherit; cursor: pointer; max-width: 120px; }
-.board-tab-name:focus { color: var(--text); border-bottom: 1px solid var(--accent); cursor: text; }
-.board-tab .close-tab {
-  font-size: 14px; color: var(--text-muted); line-height: 1;
-  padding: 0 2px; border: none; background: transparent; cursor: pointer;
-  opacity: 0; transition: opacity 0.15s, color 0.15s;
-}
-.board-tab:hover .close-tab, .board-tab.active .close-tab { opacity: 1; }
-.board-tab .close-tab:hover { color: #ff6060; }
-#add-board-btn {
-  padding: 0 12px; height: 38px; font-size: 18px; line-height: 1;
-  color: var(--text-muted); border: none; background: transparent;
-  cursor: pointer; flex-shrink: 0; transition: color 0.15s;
-}
-#add-board-btn:hover { color: var(--accent); }
 .board-actions {
   margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; padding-left: 12px;
 }
@@ -260,10 +294,12 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
 </head>
 <body>
 
-<!-- BOARD TABS -->
+<div id="notice" role="alert" hidden><span id="notice-text"></span><span id="notice-actions"></span></div>
+
+<!-- BOARD BAR -->
 <div id="board-bar">
-  <div id="tabs-container"></div>
-  <button id="add-board-btn" title="New board">+</button>
+  <button id="boards-btn" aria-controls="boards-panel" aria-expanded="false" title="Show or hide your boards">Boards</button>
+  <button id="board-title" title="Rename this board"></button>
   <div class="board-actions">
     <button id="rooms-btn" title="Show or hide the list of live rooms">Rooms</button>
     <button id="library-btn" aria-controls="image-library" aria-expanded="false">Library</button>
@@ -327,6 +363,16 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
 </div>
 
 <div id="stage">
+<!-- BOARDS PANEL: private boards with pins and folders, or the boards of the current room -->
+<nav id="boards-panel" aria-label="Boards">
+  <div id="boards-head">
+    <h2 id="boards-heading">Boards</h2>
+    <button class="icon-btn" id="add-folder-btn" title="New folder" aria-label="New folder"><svg viewBox="0 0 20 20"><path d="M2.5 15.5v-11h5l2 2h8v9zM10 9v4M8 11h4"/></svg></button>
+    <button class="icon-btn" id="add-board-btn" title="New board" aria-label="New board"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></button>
+  </div>
+  <div id="boards-search-wrap"><input type="search" id="boards-search" placeholder="Find a board" aria-label="Find a board" autocomplete="off"></div>
+  <div id="boards-list"></div>
+</nav>
 <div id="canvas">
   <div class="dot-grid"></div>
   <div id="world"></div>
@@ -396,6 +442,8 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
 <input type="file" id="file-input" multiple accept="image/*">
 <input type="file" id="import-input" accept=".json">
 
+<div id="board-menu" role="menu" hidden></div>
+
 <!-- RENAME MODAL -->
 <div id="modal-overlay">
   <div id="modal">
@@ -434,12 +482,16 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
 // ════════════════════════════════════════════════
 // BOARD STATE
 // ════════════════════════════════════════════════
-const STORAGE_KEY = 'imagecanvas_boards_v1';
+const STORAGE_KEY = 'imagecanvas_boards_v1';          // boards from before IndexedDB; also the fallback store
+const STORAGE_META_KEY = 'constellation_workspace_meta'; // folders etc., fallback store only
+const MOVED_KEY = 'constellation_boards_in_idb';
 
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
 
-// boards = [{ id, name, bg, panX, panY, items: [...serialized] }]  (older files carry scrollX/scrollY instead)
+// boards = [{ id, name, bg, panX, panY, items: [...serialized], pinned?, folderId? }]  (older files carry scrollX/scrollY instead)
+// folders = [{ id, name, collapsed? }]. Pins and folders organise the private boards only; room boards have neither.
 let boards = [];
+let folders = [];
 let activeBoardId = null;
 let liveMode = false; // true while connected to a shared room (see LIVE ROOMS below)
 
@@ -447,23 +499,266 @@ function defaultBoard(name = 'Board 1') {
   return { id: uid(), name, bg: '#141414', panX: 0, panY: 0, items: [] };
 }
 
-function loadFromStorage() {
+// ── Private board storage ──
+// IndexedDB, because localStorage holds only about 5 MB: a dozen photos across all boards.
+//   store "boards"     one record per board { id, bg, panX, panY, items }
+//   store "workspace"  one record: board order, names, pins, folders and the last open board
+// Only boards that changed are written. The old localStorage copy is left in place as a
+// backup and is never read again once the move has succeeded.
+const Store = {
+  mode: 'loading', // 'idb' | 'local' (IndexedDB unavailable) | 'blocked' (boards exist but cannot be read)
+  db: null, saved: new Map(), savedMeta: '', next: null, running: null, failed: false, stale: false, channel: null,
+
+  open() {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Opening the board storage timed out.')), 8000);
+      const req = indexedDB.open('constellation_board', 1);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore('boards', { keyPath: 'id' });
+        req.result.createObjectStore('workspace', { keyPath: 'key' });
+      };
+      req.onsuccess = () => {
+        clearTimeout(timer);
+        const db = req.result;
+        db.onclose = db.onversionchange = () => { db.close(); if (this.db === db) this.db = null; };
+        resolve(db);
+      };
+      req.onerror = () => { clearTimeout(timer); reject(req.error); };
+    });
+  },
+  // Runs work(tx) and resolves once the transaction has really been committed.
+  async transaction(mode, work) {
+    this.db ||= await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = this.db.transaction(['boards', 'workspace'], mode);
+      let result;
+      tx.oncomplete = () => resolve(result);
+      tx.onabort = () => reject(tx.error || new Error('The browser cancelled the save.'));
+      result = work(tx);
+    });
+  },
+
+  async load() {
+    try {
+      const state = await this.read();
+      this.mode = 'idb';
+      this.listen();
+      return state || this.readLocal();
+    } catch(err) {
+      console.error('Board storage could not be opened', err);
+      let moved = false;
+      try { moved = localStorage.getItem(MOVED_KEY) === '1'; } catch(e) {}
+      // Showing the old copy as if it were current would hide newer work, so say what happened instead.
+      this.mode = moved ? 'blocked' : 'local';
+      return moved ? null : this.readLocal();
+    }
+  },
+  async read() {
+    const got = await this.transaction('readonly', tx => ({ boards: tx.objectStore('boards').getAll(), meta: tx.objectStore('workspace').get('workspace') }));
+    const contents = new Map(got.boards.result.map(b => [b.id, b])), meta = got.meta.result;
+    this.saved = new Map(contents);
+    this.savedMeta = meta ? JSON.stringify(meta) : '';
+    if (!contents.size) return null;
+    const list = [];
+    ((meta && meta.boards) || []).forEach(info => {
+      const content = contents.get(info.id);
+      if (content) { list.push({ ...content, ...info }); contents.delete(info.id); }
+    });
+    // A board another tab added while this list was being written: keep it rather than lose it.
+    contents.forEach(content => list.push({ ...content, name: 'Recovered board' }));
+    return { boards: list, folders: (meta && meta.folders) || [], activeBoardId: meta && meta.activeBoardId };
+  },
+  readLocal() {
+    try {
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (!Array.isArray(list) || !list.length) return null;
+      const meta = JSON.parse(localStorage.getItem(STORAGE_META_KEY) || '{}') || {};
+      return { boards: list, folders: meta.folders || [], activeBoardId: meta.activeBoardId };
+    } catch(e) { return null; }
+  },
+
+  // The snapshot is taken now, not when a queued write gets its turn: by then `boards` may hold a room's boards.
+  save() {
+    if (!boards.length || this.mode === 'loading' || this.mode === 'blocked') return;
+    this.next = {
+      contents: boards.map(b => ({ id: b.id, bg: b.bg, panX: panOf(b).x, panY: panOf(b).y, items: b.items || [] })),
+      meta: {
+        key: 'workspace', activeBoardId, folders: folders.map(f => ({ ...f })),
+        boards: boards.map(b => ({ id: b.id, name: b.name, ...(b.pinned && { pinned: true }), ...(b.folderId && { folderId: b.folderId }) }))
+      }
+    };
+    this.running ||= this.drain().finally(() => { this.running = null; });
+  },
+  async drain() {
+    while (this.next) {
+      const snap = this.next; this.next = null;
+      try {
+        await (this.mode === 'idb' ? this.write(snap) : this.writeLocal(snap));
+        if (this.failed) { this.failed = false; hideNotice(); }
+      } catch(err) {
+        console.error('Boards could not be saved', err);
+        this.failed = true;
+        showSaveFailed(err);
+      }
+    }
+  },
+  async write({ contents, meta }) {
+    const ids = new Set(contents.map(b => b.id));
+    const changed = contents.filter(b => !sameContent(this.saved.get(b.id), b));
+    const removed = [...this.saved.keys()].filter(id => !ids.has(id));
+    const metaText = JSON.stringify(meta);
+    if (!changed.length && !removed.length && metaText === this.savedMeta) return;
+    await this.transaction('readwrite', tx => {
+      changed.forEach(b => tx.objectStore('boards').put(b));
+      removed.forEach(id => tx.objectStore('boards').delete(id));
+      tx.objectStore('workspace').put(meta);
+    });
+    changed.forEach(b => this.saved.set(b.id, b));
+    removed.forEach(id => this.saved.delete(id));
+    this.savedMeta = metaText;
+    try { localStorage.setItem(MOVED_KEY, '1'); } catch(e) {}
+    if (this.channel) this.channel.postMessage('saved');
+  },
+  writeLocal({ contents, meta }) {
+    const info = new Map(meta.boards.map(b => [b.id, b]));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(contents.map(b => ({ ...b, ...info.get(b.id) }))));
+    localStorage.setItem(STORAGE_META_KEY, JSON.stringify({ folders: meta.folders, activeBoardId: meta.activeBoardId }));
+  },
+
+  // Two tabs of the app share one set of boards: pick up what the other one saved.
+  listen() {
+    if (!window.BroadcastChannel) return;
+    this.channel = new BroadcastChannel('constellation_boards');
+    this.channel.onmessage = () => { this.stale = true; refreshFromStore(); };
+  }
+};
+
+function sameContent(a, b) {
+  if (!a || a.bg !== b.bg || a.panX !== b.panX || a.panY !== b.panY) return false;
+  if (a.items === b.items) return true;
+  return a.items.length === b.items.length && a.items.every((item, i) => {
+    const other = b.items[i], keys = Object.keys(item);
+    return keys.length === Object.keys(other).length && keys.every(k => item[k] === other[k]);
+  });
+}
+function panOf(b) {
+  return { x: b.panX !== undefined ? b.panX : -(b.scrollX || 0), y: b.panY !== undefined ? b.panY : -(b.scrollY || 0) };
+}
+
+function useWorkspace(state) {
+  boards = state && state.boards.length ? state.boards : [defaultBoard('Board 1')];
+  folders = (state && state.folders) || [];
+  const known = new Set(folders.map(f => f.id));
+  boards.forEach(b => { if (b.folderId && !known.has(b.folderId)) delete b.folderId; });
+  return state && boards.some(b => b.id === state.activeBoardId) ? state.activeBoardId : boards[0].id;
+}
+
+async function refreshFromStore() {
+  const typing = document.activeElement && document.activeElement.isContentEditable;
+  if (!Store.stale || liveMode || Store.running || drag || resize || typing || document.visibilityState !== 'visible') return;
+  Store.stale = false;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed) && parsed.length) { boards = parsed; return; } }
-  } catch(e) {}
-  boards = [defaultBoard('Board 1')];
+    const state = await Store.read();
+    if (!state || liveMode) return;
+    const here = activeBoardId, view = { x: panX, y: panY };
+    const last = useWorkspace(state);
+    activeBoardId = boards.some(b => b.id === here) ? here : last;
+    restoreBoard(boards.find(b => b.id === activeBoardId));
+    if (activeBoardId === here) setPan(view.x, view.y);
+    renderTabs();
+  } catch(err) { console.error('Could not pick up changes from another tab', err); }
 }
 
 function saveToStorage() {
   if (liveMode) return; // room boards live in Firebase, never overwrite the local workspace
+  if (Store.stale && document.visibilityState !== 'visible') return; // another tab has newer boards
   if (activeBoardId) captureBoard(activeBoardId);
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(boards)); } catch(e) { console.warn('Storage save failed (quota?)', e); }
+  Store.save();
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveToStorage(); else refreshFromStore(); });
+window.addEventListener('pagehide', saveToStorage);
+window.addEventListener('focus', refreshFromStore);
+window.addEventListener('beforeunload', e => { if (Store.failed && !liveMode) e.preventDefault(); });
+
+// ── Notice bar: storage problems must be visible, not just logged ──
+function showNotice(text, actions) {
+  const notice = document.getElementById('notice'), textEl = document.getElementById('notice-text');
+  // Releasing the mouse saves again; rebuilding the buttons then would swallow the click on them.
+  if (!notice.hidden && textEl.textContent === text) return;
+  textEl.textContent = text;
+  const box = document.getElementById('notice-actions');
+  box.replaceChildren(...actions.map(([label, run]) => {
+    const btn = document.createElement('button');
+    btn.textContent = label; btn.addEventListener('click', run);
+    return btn;
+  }));
+  notice.hidden = false;
+}
+function hideNotice() { document.getElementById('notice').hidden = true; }
+function showSaveFailed(err) {
+  const full = err && err.name === 'QuotaExceededError';
+  showNotice((full ? 'This browser has run out of space, so your latest changes are not saved.' : 'Your latest changes could not be saved in this browser.')
+    + ' Export your boards before closing this page.', [
+    ['Export All', () => document.getElementById('export-workspace-btn').click()],
+    ['Try again', () => { if (liveMode) alert('Leave the room first, then try again.'); else saveToStorage(); }]
+  ]);
 }
 
 // ════════════════════════════════════════════════
 // SERIALIZE / DESERIALIZE NODES
 // ════════════════════════════════════════════════
+// Boards arrive from other people (live rooms, imported files), so nothing in an item is trusted:
+// text keeps its formatting but loses anything that could run or load, and numbers must be numbers.
+const TEXT_TAGS = new Set(['A','B','BLOCKQUOTE','BR','CODE','DEL','DIV','EM','FONT','H1','H2','H3','H4','H5','H6','HR','I','INS','LI','MARK','OL','P','PRE','S','SMALL','SPAN','STRIKE','STRONG','SUB','SUP','U','UL']);
+const TEXT_DROP = new Set(['AUDIO','BUTTON','CANVAS','EMBED','FRAME','FRAMESET','HEAD','IFRAME','IMG','INPUT','LINK','MATH','META','NOEMBED','NOFRAMES','NOSCRIPT','OBJECT','OPTION','PICTURE','PLAINTEXT','SCRIPT','SELECT','SOURCE','STYLE','SVG','TEMPLATE','TEXTAREA','TITLE','TRACK','VIDEO','XMP']);
+const TEXT_STYLES = ['color','background-color','font-family','font-size','font-style','font-weight','text-align','text-decoration-line'];
+function sanitizeHtml(html) {
+  html = String(html === undefined || html === null ? '' : html);
+  if (!/[<&]/.test(html)) return html;
+  const body = new DOMParser().parseFromString('<!DOCTYPE html><body>' + html, 'text/html').body; // inert: nothing loads or runs here
+  const clean = parent => {
+    [...parent.childNodes].forEach(node => {
+      if (node.nodeType === Node.TEXT_NODE) return;
+      if (node.nodeType !== Node.ELEMENT_NODE || node.namespaceURI !== 'http://www.w3.org/1999/xhtml' || TEXT_DROP.has(node.tagName)) { node.remove(); return; }
+      clean(node);
+      if (!TEXT_TAGS.has(node.tagName)) { node.replaceWith(...node.childNodes); return; }
+      const href = node.tagName === 'A' ? node.getAttribute('href') : null;
+      const styles = TEXT_STYLES.map(k => [k, node.style.getPropertyValue(k)]).filter(([, v]) => v && !/[(](?!\s*[\d.])|\\/.test(v));
+      [...node.attributes].forEach(a => node.removeAttribute(a.name));
+      styles.forEach(([k, v]) => node.style.setProperty(k, v));
+      if (href && /^(https?:|mailto:)/i.test(href)) node.setAttribute('href', href);
+    });
+  };
+  clean(body);
+  return body.innerHTML;
+}
+
+// '#rrggbb' for any hex or rgb() colour, otherwise null. The browser reports colours as rgb().
+function toHex(color) {
+  const s = String(color || '').trim();
+  if (/^#[0-9a-f]{6}$/i.test(s)) return s.toLowerCase();
+  if (/^#[0-9a-f]{3}$/i.test(s)) return '#' + [...s.slice(1).toLowerCase()].map(c => c + c).join('');
+  const m = /^rgba?\(\s*(\d{1,3})[\s,]+(\d{1,3})[\s,]+(\d{1,3})\s*(?:[,/]\s*(?:1|1\.0+|100%)\s*)?\)$/i.exec(s);
+  return m && m.slice(1).every(n => n <= 255) ? '#' + m.slice(1).map(n => (+n).toString(16).padStart(2, '0')).join('') : null;
+}
+
+function normalizeItem(item) {
+  if (!item || (item.type !== 'image' && item.type !== 'text')) return null;
+  const out = { ...item };
+  ['x', 'y', 'w', 'h', 'z'].forEach(k => {
+    if (!(k in out)) return;
+    const n = out[k] === null || out[k] === '' ? NaN : Number(out[k]);
+    if (Number.isFinite(n)) out[k] = n; else delete out[k];
+  });
+  if (out.type === 'text') {
+    out.html = sanitizeHtml(out.html);
+    if ('color' in out && !toHex(out.color)) delete out.color;
+    if ('bgColor' in out && !toHex(out.bgColor)) out.bgColor = 'transparent';
+    if ('fontSize' in out && !/^\d{1,3}(\.\d+)?px$/.test(out.fontSize)) delete out.fontSize;
+  }
+  return out;
+}
+
 function serializeNode(el) {
   const base = { id: el.dataset.id, x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, z: parseInt(el.style.zIndex)||0 };
   if (el.classList.contains('img-node')) {
@@ -472,7 +767,7 @@ function serializeNode(el) {
   if (el.classList.contains('text-node')) {
     const c = el.querySelector('.text-content');
     const tb = el.querySelector('.text-border');
-    return { ...base, type: 'text', html: c.innerHTML,
+    return { ...base, type: 'text', html: sanitizeHtml(c.innerHTML),
       fontSize: c.style.fontSize || '16px', fontFamily: c.style.fontFamily || '',
       fontWeight: c.style.fontWeight || '400', fontStyle: c.style.fontStyle || 'normal',
       color: c.style.color || '#e8e8e8', bgColor: tb.style.background || 'transparent' };
@@ -497,17 +792,18 @@ function removeNodeEl(el) {
 }
 
 function restoreItem(item) {
+  item = normalizeItem(item);
+  if (!item) return;
   if (item.type === 'image') restoreImageNode(item);
   else if (item.type === 'text') restoreTextNode(item);
 }
 
 function applyBoardBg(bg) {
-  bg = bg || '#141414';
-  if (canvas.style.background !== bg) canvas.style.background = bg;
-  const hex = /^#[0-9a-f]{6}$/i.test(bg) ? bg : '#141414';
+  const hex = toHex(bg) || '#141414';
+  canvas.style.background = hex;
   if (customBg.value !== hex) customBg.value = hex;
   updateDotGrid(hex);
-  document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.color === bg));
+  document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.color === hex));
 }
 
 // ── Change notifications ──
@@ -527,7 +823,7 @@ function captureBoard(boardId) {
   const b = boards.find(b => b.id === boardId);
   if (!b) return;
   b.items = serializeNodes();
-  b.bg = canvas.style.background || '#141414';
+  b.bg = toHex(canvas.style.background) || '#141414';
   b.panX = panX;
   b.panY = panY;
 }
@@ -536,43 +832,322 @@ function restoreBoard(b) {
   clearNodes();
   applyBoardBg(b.bg);
 
-  const items = [...(b.items || [])].sort((a,b) => a.z - b.z);
+  const items = [...(b.items || [])].sort((a,b) => (a.z || 0) - (b.z || 0));
   items.forEach(restoreItem);
 
-  setPan(b.panX !== undefined ? b.panX : -(b.scrollX || 0), b.panY !== undefined ? b.panY : -(b.scrollY || 0));
+  setPan(panOf(b).x, panOf(b).y);
 
   updateCount();
 }
 
 // ════════════════════════════════════════════════
-// TABS UI
+// BOARDS PANEL  (pins and folders)
 // ════════════════════════════════════════════════
-function renderTabs() {
-  const container = document.getElementById('tabs-container');
-  container.innerHTML = '';
-  boards.forEach(b => {
-    const tab = document.createElement('div');
-    tab.className = 'board-tab' + (b.id === activeBoardId ? ' active' : '');
-    tab.dataset.id = b.id;
+// A board is listed once: under Pinned, in its folder, or under "Unfiled". The order inside each
+// of those is simply the order of the `boards` array.
+const boardsPanel = document.getElementById('boards-panel');
+const boardsList = document.getElementById('boards-list');
+const boardsSearch = document.getElementById('boards-search');
+const boardMenu = document.getElementById('board-menu');
+const BOARDS_PREF_KEY = 'constellation_boards_panel';
+const ICONS = {
+  pin: 'M7 3h6l-.8 5.5 2.8 2.7v1.3H5v-1.3l2.8-2.7zM10 12.500v5',
+  more: 'M4.500 10h.01M10 10h.01M15.500 10h.01',
+  chevron: 'M7.500 5l5 5-5 5'
+};
+const narrow = () => window.matchMedia('(max-width: 720px)').matches;
 
-    const nameEl = document.createElement('span');
-    nameEl.className = 'board-tab-name';
-    nameEl.textContent = b.name;
-    nameEl.title = 'Double-click to rename';
-    nameEl.addEventListener('dblclick', e => { e.stopPropagation(); openRenameModal(b.id); });
+function make(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+function icon(name, className) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  svg.setAttribute('viewBox', '0 0 20 20'); svg.setAttribute('aria-hidden', 'true');
+  if (className) svg.setAttribute('class', className);
+  path.setAttribute('d', ICONS[name]);
+  if (name === 'more') path.setAttribute('stroke-width', '2.6');
+  svg.appendChild(path); return svg;
+}
+function iconButton(name, label, className, focusKey) {
+  const btn = make('button', 'icon-btn ' + className);
+  btn.title = label; btn.setAttribute('aria-label', label); btn.dataset.focus = focusKey;
+  btn.appendChild(icon(name)); return btn;
+}
+// Search ignores case and accents, and treats the Turkish dotless i as i.
+function searchKey(str) { return String(str).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ı/g, 'i'); }
 
-    const closeBtn = document.createElement('button');
-    closeBtn.className = 'close-tab';
-    closeBtn.textContent = '×';
-    closeBtn.title = 'Delete board';
-    closeBtn.addEventListener('click', e => { e.stopPropagation(); deleteBoard(b.id); });
+// where: 'pinned', 'unfiled' or a folder id
+function whereIs(b) { return b.pinned ? 'pinned' : (b.folderId || 'unfiled'); }
+function boardsIn(where) { return boards.filter(b => whereIs(b) === where); }
 
-    tab.appendChild(nameEl);
-    tab.appendChild(closeBtn);
-    tab.addEventListener('click', () => switchBoard(b.id));
-    container.appendChild(tab);
+// Put a board in a section, in front of another board or at the end. Pinning remembers the folder.
+function moveBoard(id, where, beforeId = null) {
+  const b = boards.find(x => x.id === id);
+  if (!b || liveMode || beforeId === id) return;
+  boards.splice(boards.indexOf(b), 1);
+  if (where === 'pinned') b.pinned = true;
+  else { delete b.pinned; if (where === 'unfiled') delete b.folderId; else b.folderId = where; }
+  const at = beforeId ? boards.findIndex(x => x.id === beforeId) : -1;
+  boards.splice(at < 0 ? boards.length : at, 0, b);
+  renderTabs(); saveToStorage();
+}
+function togglePin(id) {
+  const b = boards.find(x => x.id === id);
+  if (!b || liveMode) return;
+  if (b.pinned) delete b.pinned; else b.pinned = true; // its place in the order is untouched, so unpinning puts it back
+  renderTabs(); saveToStorage();
+}
+
+function addFolder(firstBoardId) {
+  openNameModal('New folder', '', 'Folder name', name => {
+    const f = { id: uid(), name };
+    folders.push(f);
+    if (firstBoardId) moveBoard(firstBoardId, f.id);
+    else { renderTabs(); saveToStorage(); }
   });
 }
+function renameFolder(id) {
+  const f = folders.find(x => x.id === id);
+  openNameModal('Rename folder', f.name, 'Folder name', name => { f.name = name; renderTabs(); saveToStorage(); });
+}
+// Deleting a folder never deletes boards.
+function deleteFolder(id) {
+  const f = folders.find(x => x.id === id), inside = boards.filter(b => b.folderId === id);
+  if (inside.length && !confirm(`Delete the folder "${f.name}"? Its ${inside.length === 1 ? 'board moves' : inside.length + ' boards move'} to Unfiled.`)) return;
+  inside.forEach(b => { delete b.folderId; });
+  folders = folders.filter(x => x !== f);
+  renderTabs(); saveToStorage();
+}
+function toggleFolder(id) {
+  const f = folders.find(x => x.id === id);
+  if (f.collapsed) delete f.collapsed; else f.collapsed = true;
+  renderTabs(); saveToStorage();
+}
+function moveFolder(id, beforeId = null) {
+  if (id === beforeId) return;
+  const f = folders.find(x => x.id === id);
+  folders = folders.filter(x => x !== f);
+  const at = beforeId ? folders.findIndex(x => x.id === beforeId) : -1;
+  folders.splice(at < 0 ? folders.length : at, 0, f);
+  renderTabs(); saveToStorage();
+}
+
+function boardRow(b, showPlace) {
+  const row = make('div', 'board-tab' + (b.id === activeBoardId ? ' active' : ''));
+  row.dataset.id = b.id;
+  row.draggable = !liveMode;
+  const name = make('button', 'board-tab-name', b.name);
+  name.title = b.name; name.dataset.focus = 'board:' + b.id;
+  if (b.id === activeBoardId) name.setAttribute('aria-current', 'true');
+  row.appendChild(name);
+  const folder = showPlace && folders.find(f => f.id === b.folderId);
+  if (folder) { const place = make('span', 'board-tab-place', folder.name); place.title = 'In ' + folder.name; row.appendChild(place); }
+  if (!liveMode) {
+    const pin = iconButton('pin', (b.pinned ? 'Unpin ' : 'Pin ') + b.name, 'pin-btn', 'pin:' + b.id);
+    pin.setAttribute('aria-pressed', String(!!b.pinned));
+    row.appendChild(pin);
+  }
+  const more = iconButton('more', 'More actions for ' + b.name, 'more-btn', 'more:' + b.id);
+  more.setAttribute('aria-haspopup', 'menu');
+  row.appendChild(more);
+  return row;
+}
+
+function renderTabs() {
+  const active = boards.find(b => b.id === activeBoardId);
+  document.getElementById('board-title').textContent = active ? active.name : '';
+  document.getElementById('boards-heading').textContent = liveMode ? 'Room boards' : 'Boards';
+  document.getElementById('add-folder-btn').hidden = liveMode;
+  closeBoardMenu();
+
+  const focusKey = boardsList.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
+  const query = searchKey(boardsSearch.value.trim());
+  const matches = b => !query || searchKey(b.name).includes(query);
+  const groups = [];
+  const group = (where, title, rows, showPlace) => {
+    const el = make('section', 'board-group'); el.dataset.where = where;
+    if (title) { const head = make('div', 'board-group-head', title); el.appendChild(head); }
+    rows.forEach(b => el.appendChild(boardRow(b, showPlace)));
+    groups.push(el); return el;
+  };
+
+  if (liveMode) group('room', '', boards.filter(matches));
+  else {
+    const pinned = boardsIn('pinned').filter(matches), unfiled = boardsIn('unfiled').filter(matches);
+    if (pinned.length) group('pinned', 'Pinned', pinned, true);
+    folders.forEach(f => {
+      const inside = boardsIn(f.id), wanted = !query || searchKey(f.name).includes(query);
+      const rows = wanted ? inside : inside.filter(matches);
+      if (query && !rows.length) return;
+      const open = query ? true : !f.collapsed;
+      const el = make('section', 'board-group board-folder'); el.dataset.where = f.id;
+      const head = make('div', 'board-group-head'); head.dataset.folder = f.id; head.draggable = true;
+      const toggle = make('button', 'folder-toggle'); toggle.dataset.focus = 'folder:' + f.id; toggle.title = f.name;
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.append(icon('chevron', 'chevron'), make('span', 'folder-name', f.name), make('span', 'folder-count', String(inside.length)));
+      const more = iconButton('more', 'More actions for folder ' + f.name, 'more-btn', 'more:' + f.id);
+      more.setAttribute('aria-haspopup', 'menu');
+      head.append(toggle, more); el.appendChild(head);
+      if (open) {
+        rows.forEach(b => el.appendChild(boardRow(b)));
+        if (!inside.length) el.appendChild(make('p', 'board-empty', 'Drag boards here.'));
+      }
+      groups.push(el);
+    });
+    // Stays visible when empty as long as there are folders, so a board can be dragged back out.
+    if (unfiled.length || (!query && folders.length)) group('unfiled', pinned.length || folders.length ? 'Unfiled' : '', unfiled);
+  }
+  if (query && !groups.some(g => g.querySelector('.board-tab'))) groups.splice(0, groups.length, make('p', 'rooms-msg', `No boards match “${boardsSearch.value.trim()}”.`));
+  boardsList.replaceChildren(...groups);
+  if (focusKey) { const again = [...boardsList.querySelectorAll('[data-focus]')].find(el => el.dataset.focus === focusKey); if (again) again.focus(); }
+}
+
+// ── menu (also the way to organise without a mouse) ──
+let menuOpener = null;
+function openBoardMenu(btn, entries) {
+  closeBoardMenu();
+  menuOpener = btn;
+  const row = btn.closest('.board-tab'); if (row) row.classList.add('menu-open');
+  boardMenu.replaceChildren(...entries.filter(Boolean).map(entry => {
+    if (entry === '-') return make('hr');
+    if (typeof entry === 'string') return make('div', 'menu-label', entry);
+    const [label, run, opts = {}] = entry, item = make('button', opts.danger ? 'danger' : '', label);
+    item.setAttribute('role', 'menuitem'); item.disabled = !!opts.disabled;
+    item.addEventListener('click', () => { closeBoardMenu(true); run(); });
+    return item;
+  }));
+  boardMenu.hidden = false;
+  const at = btn.getBoundingClientRect(), box = boardMenu.getBoundingClientRect();
+  boardMenu.style.left = Math.max(8, Math.min(at.left, innerWidth - box.width - 8)) + 'px';
+  boardMenu.style.top = Math.max(8, at.bottom + 4 + box.height > innerHeight ? at.top - box.height - 4 : at.bottom + 4) + 'px';
+  boardMenu.querySelector('button:not(:disabled)').focus();
+}
+function closeBoardMenu(returnFocus) {
+  if (boardMenu.hidden) return;
+  boardMenu.hidden = true;
+  document.querySelectorAll('.board-tab.menu-open').forEach(el => el.classList.remove('menu-open'));
+  if (returnFocus && menuOpener) menuOpener.focus();
+  menuOpener = null;
+}
+function boardEntries(b) {
+  const remove = ['Delete board', () => deleteBoard(b.id), { danger: true }];
+  if (liveMode) return [['Rename', () => openRenameModal(b.id)], '-', remove];
+  const where = whereIs(b), peers = boardsIn(where), i = peers.indexOf(b);
+  return [
+    [b.pinned ? 'Unpin' : 'Pin to top', () => togglePin(b.id)],
+    ['Rename', () => openRenameModal(b.id)],
+    ['Move up', () => moveBoard(b.id, where, peers[i - 1].id), { disabled: i === 0 }],
+    ['Move down', () => moveBoard(b.id, where, peers[i + 2] ? peers[i + 2].id : null), { disabled: i === peers.length - 1 }],
+    '-', 'Move to',
+    ...folders.filter(f => f.id !== where).map(f => [f.name, () => moveBoard(b.id, f.id)]),
+    where !== 'unfiled' && ['Unfiled', () => moveBoard(b.id, 'unfiled')],
+    ['New folder…', () => addFolder(b.id)],
+    '-', remove
+  ];
+}
+function folderEntries(f) {
+  const i = folders.indexOf(f);
+  return [
+    ['New board here', () => addBoard(f.id)],
+    ['Rename', () => renameFolder(f.id)],
+    ['Move up', () => moveFolder(f.id, folders[i - 1].id), { disabled: i === 0 }],
+    ['Move down', () => moveFolder(f.id, folders[i + 2] ? folders[i + 2].id : null), { disabled: i === folders.length - 1 }],
+    '-', ['Delete folder', () => deleteFolder(f.id), { danger: true }]
+  ];
+}
+boardMenu.addEventListener('keydown', e => {
+  const items = [...boardMenu.querySelectorAll('button:not(:disabled)')], i = items.indexOf(document.activeElement);
+  const to = { ArrowDown: (i + 1) % items.length, ArrowUp: (i - 1 + items.length) % items.length, Home: 0, End: items.length - 1 }[e.key];
+  if (to !== undefined) { e.preventDefault(); items[to].focus(); }
+  else if (e.key === 'Escape') { e.preventDefault(); closeBoardMenu(true); }
+  else if (e.key === 'Tab') closeBoardMenu(true);
+});
+window.addEventListener('mousedown', e => { if (!boardMenu.contains(e.target) && !(menuOpener && menuOpener.contains(e.target))) closeBoardMenu(); }, true);
+window.addEventListener('resize', () => closeBoardMenu());
+boardsList.addEventListener('scroll', () => closeBoardMenu());
+
+boardsList.addEventListener('click', e => {
+  const btn = e.target.closest('button'), row = e.target.closest('.board-tab'), head = e.target.closest('[data-folder]');
+  if (row) {
+    const b = boards.find(x => x.id === row.dataset.id); if (!b) return;
+    if (btn && btn.classList.contains('pin-btn')) togglePin(b.id);
+    else if (btn && btn.classList.contains('more-btn')) { if (menuOpener === btn) closeBoardMenu(true); else openBoardMenu(btn, boardEntries(b)); }
+    else { switchBoard(b.id); if (narrow()) setBoardsOpen(false); }
+  } else if (head && btn) {
+    if (btn.classList.contains('more-btn')) { if (menuOpener === btn) closeBoardMenu(true); else openBoardMenu(btn, folderEntries(folders.find(f => f.id === head.dataset.folder))); }
+    else if (!boardsSearch.value.trim()) toggleFolder(head.dataset.folder);
+  }
+});
+boardsList.addEventListener('dblclick', e => {
+  const name = e.target.closest('.board-tab-name');
+  if (name) openRenameModal(name.closest('.board-tab').dataset.id);
+});
+boardsSearch.addEventListener('input', renderTabs);
+boardsSearch.addEventListener('keydown', e => { if (e.key === 'Escape' && boardsSearch.value) { e.preventDefault(); boardsSearch.value = ''; renderTabs(); } });
+
+// ── drag to file and reorder ──
+let listDrag = null; // { board: id } or { folder: id }
+function clearDropMarks() { boardsList.querySelectorAll('.drop-before,.drop-after,.drop-into').forEach(el => el.classList.remove('drop-before', 'drop-after', 'drop-into')); }
+// What would happen if the drag were released here: the element to mark, how, and the action.
+function dropTarget(e) {
+  const section = e.target.closest('.board-group'); if (!section || !listDrag) return null;
+  const lower = el => { const r = el.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
+  if (listDrag.folder) {
+    if (!section.classList.contains('board-folder') || section.dataset.where === listDrag.folder) return null;
+    const after = lower(section), next = folders[folders.findIndex(f => f.id === section.dataset.where) + 1];
+    return { el: section, mark: after ? 'drop-after' : 'drop-before', run: () => moveFolder(listDrag.folder, after ? (next ? next.id : null) : section.dataset.where) };
+  }
+  const where = section.dataset.where, row = e.target.closest('.board-tab');
+  if (!row) return { el: section, mark: 'drop-into', run: () => moveBoard(listDrag.board, where) };
+  if (row.dataset.id === listDrag.board) return null;
+  const after = lower(row), peers = boardsIn(where).filter(b => b.id !== listDrag.board);
+  const next = peers[peers.findIndex(b => b.id === row.dataset.id) + 1];
+  return { el: row, mark: after ? 'drop-after' : 'drop-before', run: () => moveBoard(listDrag.board, where, after ? (next ? next.id : null) : row.dataset.id) };
+}
+boardsList.addEventListener('dragstart', e => {
+  const row = e.target.closest('.board-tab'), head = e.target.closest('[data-folder]');
+  if (liveMode || !(row || head)) return;
+  closeBoardMenu();
+  listDrag = row ? { board: row.dataset.id } : { folder: head.dataset.folder };
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', row ? row.querySelector('.board-tab-name').textContent : ''); // Firefox needs some data to start a drag
+  requestAnimationFrame(() => (row || head).classList.add('dragging'));
+});
+boardsList.addEventListener('dragover', e => {
+  const target = dropTarget(e);
+  clearDropMarks();
+  if (!target) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  target.el.classList.add(target.mark);
+});
+boardsList.addEventListener('dragleave', e => { if (!boardsList.contains(e.relatedTarget)) clearDropMarks(); });
+boardsList.addEventListener('drop', e => {
+  const target = dropTarget(e);
+  if (!target) return;
+  e.preventDefault(); target.run(); listDrag = null;
+});
+boardsList.addEventListener('dragend', () => { listDrag = null; clearDropMarks(); boardsList.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging')); });
+
+// ── show / hide ──
+function setBoardsOpen(open, remember) {
+  boardsPanel.classList.toggle('on', open);
+  const btn = document.getElementById('boards-btn');
+  btn.classList.toggle('active', open); btn.setAttribute('aria-expanded', String(open));
+  if (!open) closeBoardMenu();
+  if (remember && !narrow()) try { localStorage.setItem(BOARDS_PREF_KEY, open ? 'open' : 'closed'); } catch(e) {}
+}
+function boardsPref() { try { return !narrow() && localStorage.getItem(BOARDS_PREF_KEY) !== 'closed'; } catch(e) { return !narrow(); } }
+document.getElementById('boards-btn').addEventListener('click', () => {
+  if (Library.open) { Library.setOpen(false); setBoardsOpen(true, true); return; }
+  const open = !boardsPanel.classList.contains('on');
+  if (open && narrow()) Rooms.setOpen(false);
+  setBoardsOpen(open, true);
+});
+document.getElementById('board-title').addEventListener('click', () => { if (activeBoardId) openRenameModal(activeBoardId); });
+document.getElementById('add-folder-btn').addEventListener('click', () => addFolder());
 
 function switchBoard(id) {
   if (id === activeBoardId) return;
@@ -585,10 +1160,19 @@ function switchBoard(id) {
   saveToStorage();
 }
 
-function addBoard() {
+function nextBoardName() {
+  const used = new Set(boards.map(b => b.name));
+  let n = boards.length + 1;
+  while (used.has(`Board ${n}`)) n++;
+  return `Board ${n}`;
+}
+
+function addBoard(folderId) {
   if (liveMode) { Live.addBoard(); return; }
   captureBoard(activeBoardId);
-  const b = defaultBoard(`Board ${boards.length + 1}`);
+  const b = defaultBoard(nextBoardName());
+  if (folderId) { b.folderId = folderId; delete folders.find(f => f.id === folderId).collapsed; }
+  boardsSearch.value = '';
   boards.push(b);
   activeBoardId = b.id;
   restoreBoard(b);
@@ -617,6 +1201,7 @@ function duplicateBoard() {
   const copy = JSON.parse(JSON.stringify(src));
   copy.id = uid();
   copy.name = src.name + ' copy';
+  delete copy.pinned; // the copy lands in the original's folder
   const idx = boards.findIndex(b => b.id === activeBoardId);
   boards.splice(idx + 1, 0, copy);
   activeBoardId = copy.id;
@@ -629,19 +1214,21 @@ function duplicateBoard() {
 // RENAME MODAL
 // ════════════════════════════════════════════════
 let modalCallback = null;
-function openRenameModal(boardId) {
-  const b = boards.find(b => b.id === boardId);
-  document.getElementById('modal-title').textContent = 'Rename board';
+function openNameModal(title, value, placeholder, save) {
+  document.getElementById('modal-title').textContent = title;
   const inp = document.getElementById('modal-input');
-  inp.value = b.name;
+  inp.value = value; inp.placeholder = placeholder;
   document.getElementById('modal-overlay').classList.add('open');
   setTimeout(() => { inp.focus(); inp.select(); }, 50);
-  modalCallback = (val) => {
-    if (val.trim()) {
-      b.name = val.trim(); renderTabs();
-      if (liveMode) Live.renameBoard(b.id, b.name); else saveToStorage();
-    }
-  };
+  modalCallback = val => { if (val.trim()) save(val.trim()); };
+}
+function openRenameModal(boardId) {
+  openNameModal('Rename board', boards.find(b => b.id === boardId).name, 'Board name', name => {
+    const b = boards.find(b => b.id === boardId); // looked up again: in a room the list may have been rebuilt meanwhile
+    if (!b) return;
+    b.name = name; renderTabs();
+    if (liveMode) Live.renameBoard(b.id, b.name); else saveToStorage();
+  });
 }
 document.getElementById('modal-cancel').addEventListener('click', () => { document.getElementById('modal-overlay').classList.remove('open'); });
 document.getElementById('modal-confirm').addEventListener('click', () => {
@@ -659,11 +1246,32 @@ document.getElementById('modal-overlay').addEventListener('click', e => { if (e.
 // EXPORT / IMPORT
 // ════════════════════════════════════════════════
 
+// Files keep exactly these fields: other Constellation editors refuse unknown ones, so pins and folders stay out.
+function exportedBoard(b) {
+  const pan = panOf(b);
+  return { id: b.id, name: b.name, bg: toHex(b.bg) || '#141414', panX: pan.x, panY: pan.y, items: (b.items || []).map(normalizeItem).filter(Boolean) };
+}
+function importedBoard(raw, suffix = '') {
+  const num = v => Number.isFinite(Number(v)) ? Number(v) : 0;
+  const pan = panOf(raw);
+  return { id: uid(), name: (cleanName(raw.name, 200) || 'Imported') + suffix, bg: toHex(raw.bg) || '#141414', panX: num(pan.x), panY: num(pan.y),
+    items: (Array.isArray(raw.items) ? raw.items : []).map(normalizeItem).filter(Boolean) };
+}
+function addImportedBoards(added) {
+  if (!added.length) { alert('Invalid file. Expected a board or workspace JSON.'); return; }
+  if (liveMode) { Live.importBoards(added); return; }
+  captureBoard(activeBoardId);
+  boards.push(...added);
+  activeBoardId = added[added.length - 1].id;
+  restoreBoard(added[added.length - 1]);
+  renderTabs(); saveToStorage();
+}
+
 // Export current board as JSON
 document.getElementById('export-board-btn').addEventListener('click', () => {
   captureBoard(activeBoardId);
   const b = boards.find(b => b.id === activeBoardId);
-  const json = JSON.stringify(b, null, 2);
+  const json = JSON.stringify(exportedBoard(b), null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -675,7 +1283,7 @@ document.getElementById('export-board-btn').addEventListener('click', () => {
 document.getElementById('export-workspace-btn').addEventListener('click', async () => {
   captureBoard(activeBoardId);
   if (liveMode) await Live.fillAllBoardItems();
-  const data = { version: 1, boards };
+  const data = { version: 1, boards: boards.map(exportedBoard) };
   const json = JSON.stringify(data, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -696,12 +1304,7 @@ document.getElementById('export-pdf-btn').addEventListener('click', async () => 
   btn.disabled = true;
 
   const padding = 60;
-  let minX = Infinity, minY = Infinity, maxX = 0, maxY = 0;
-  nodes.forEach(n => {
-    const x = n.offsetLeft, y = n.offsetTop, w = n.offsetWidth, h = n.offsetHeight;
-    minX = Math.min(minX, x); minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h);
-  });
+  const { minX, minY, maxX, maxY } = contentBounds();
 
   const cropX = minX - padding;
   const cropY = minY - padding;
@@ -758,27 +1361,10 @@ document.getElementById('import-input').addEventListener('change', e => {
       const data = JSON.parse(ev.target.result);
       // Workspace file: { version, boards: [...] }
       if (data.version && Array.isArray(data.boards) && data.boards.length) {
-        if (liveMode) { Live.importBoards(data.boards); return; }
-        captureBoard(activeBoardId);
-        const added = [];
-        data.boards.forEach(b => {
-          const copy = JSON.parse(JSON.stringify(b));
-          copy.id = uid();
-          boards.push(copy);
-          added.push(copy);
-        });
-        activeBoardId = added[added.length - 1].id;
-        restoreBoard(boards.find(b => b.id === activeBoardId));
-        renderTabs(); saveToStorage();
+        addImportedBoards(data.boards.filter(b => b && typeof b === 'object').map(b => importedBoard(b)));
       // Single board file: { id, name, items, ... }
       } else if (data.items && data.name) {
-        data.id = uid(); data.name = data.name + ' (imported)';
-        if (liveMode) { Live.importBoards([data]); return; }
-        captureBoard(activeBoardId);
-        boards.push(data);
-        activeBoardId = data.id;
-        restoreBoard(data);
-        renderTabs(); saveToStorage();
+        addImportedBoards([importedBoard(data, ' (imported)')]);
       } else {
         alert('Invalid file. Expected a board or workspace JSON.');
       }
@@ -788,7 +1374,7 @@ document.getElementById('import-input').addEventListener('change', e => {
   e.target.value = '';
 });
 
-document.getElementById('add-board-btn').addEventListener('click', addBoard);
+document.getElementById('add-board-btn').addEventListener('click', () => addBoard());
 document.getElementById('duplicate-board-btn').addEventListener('click', duplicateBoard);
 
 // ════════════════════════════════════════════════
@@ -849,13 +1435,20 @@ function setZoom(z, cx, cy) {
   setPan(mx - wx * zoom, my - wy * zoom);
 }
 
-function zoomToFit() {
-  if (!nodes.length) { setZoom(1); return; }
-  let minX = Infinity, minY = Infinity, maxX = 0, maxY = 0;
+// Smallest box around every item. Items can sit at negative coordinates, so no side starts from 0.
+function contentBounds() {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   nodes.forEach(n => {
     minX = Math.min(minX, n.offsetLeft); minY = Math.min(minY, n.offsetTop);
-    maxX = Math.max(maxX, n.offsetLeft + n.offsetWidth); maxY = Math.max(maxY, n.offsetTop + n.offsetHeight + 30);
+    maxX = Math.max(maxX, n.offsetLeft + n.offsetWidth); maxY = Math.max(maxY, n.offsetTop + n.offsetHeight);
   });
+  return { minX, minY, maxX, maxY };
+}
+
+function zoomToFit() {
+  if (!nodes.length) { setZoom(1); return; }
+  const { minX, minY, maxX, maxY: bottom } = contentBounds();
+  const maxY = bottom + 30; // room for the caption under the lowest image
   const pad = 60;
   const z = Math.min(canvas.clientWidth / (maxX - minX + pad * 2), canvas.clientHeight / (maxY - minY + pad * 2));
   zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.min(1.5, z)));
@@ -950,8 +1543,26 @@ function updateCount() {
 
 function selectNode(el) {
   if (selected && selected !== el) selected.classList.remove('selected');
-  selected = el; el.classList.add('selected'); el.style.zIndex = Date.now();
-  if (liveMode) Live.pushItem(el);
+  selected = el; el.classList.add('selected');
+  bringToFront(el);
+}
+
+// Browsers cap z-index at 2^31-1. Boards made when it was a timestamp have many items stuck at that
+// cap, tied for the top, so when the cap is near every item is renumbered from 1 in its current order.
+const MAX_Z = 2147483647;
+function bringToFront(el) {
+  const z = n => parseInt(n.style.zIndex) || 0;
+  const others = nodes.filter(n => n !== el);
+  let top = others.reduce((max, n) => Math.max(max, z(n)), 0);
+  const changed = [];
+  if (top >= MAX_Z - 1) {
+    others.map((n, i) => ({ n, i, z: z(n) })).sort((a, b) => a.z - b.z || a.i - b.i).forEach(({ n }, i) => {
+      if (z(n) !== i + 1) { n.style.zIndex = i + 1; changed.push(n); }
+    });
+    top = others.length;
+    el.style.zIndex = top + 1; changed.push(el);
+  } else if (z(el) <= top) { el.style.zIndex = top + 1; changed.push(el); }
+  if (liveMode) changed.forEach(n => Live.pushItem(n));
 }
 
 // Deselect on canvas/world background click
@@ -968,9 +1579,13 @@ canvas.addEventListener('mousedown', e => {
   }
 });
 
+// Someone working the boards panel by keyboard: Space presses its buttons, Delete is not meant for the canvas.
+function inBoardsPanel(el) { return !!(el.closest && el.closest('#boards-panel, #board-menu, #boards-btn, #board-title') && el.matches(':focus-visible')); }
+
 // Space key for pan mode
 window.addEventListener('keydown', e => {
   if (Library.open || document.querySelector('.library-dialog[open]')) return;
+  if (inBoardsPanel(e.target)) return;
   if (e.code === 'Space' && !e.target.isContentEditable && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
     spaceDown = true;
     canvas.classList.add('pan-ready');
@@ -1041,7 +1656,7 @@ canvas.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(
 
 window.addEventListener('keydown', e => {
   if (Library.open || document.querySelector('.library-dialog[open]')) return;
-  if (e.code === 'Space') return; // handled above
+  if (e.code === 'Space' || inBoardsPanel(e.target)) return; // Space is handled above
   if ((e.key==='Delete'||e.key==='Backspace') && selected) {
     const a=document.activeElement;
     if (a&&(a.isContentEditable||a.tagName==='INPUT'||a.tagName==='SELECT')) return;
@@ -1246,8 +1861,9 @@ clearBtn.addEventListener('click',()=>{
   }
 });
 
-canvas.addEventListener('dragenter',e=>{e.preventDefault();canvas.classList.add('drag-over');});
-canvas.addEventListener('dragover',e=>e.preventDefault());
+const dragHasFiles=e=>[...e.dataTransfer.types].includes('Files'); // not a board dragged out of the panel
+canvas.addEventListener('dragenter',e=>{if(!dragHasFiles(e))return;e.preventDefault();canvas.classList.add('drag-over');});
+canvas.addEventListener('dragover',e=>{if(dragHasFiles(e))e.preventDefault();});
 canvas.addEventListener('dragleave',e=>{if(!canvas.contains(e.relatedTarget))canvas.classList.remove('drag-over');});
 canvas.addEventListener('drop',e=>{e.preventDefault();canvas.classList.remove('drag-over');loadFiles(e.dataTransfer.files);});
 
@@ -1428,6 +2044,7 @@ const Live = {
     history.replaceState(null, '', location.pathname);
     updateLiveUI();
     Rooms.setOpen(Rooms.prefOpen());
+    refreshFromStore();
   },
 
   // ── boards list ──
@@ -1476,8 +2093,9 @@ const Live = {
 
   // ── incoming item changes ──
   onItem(id, item) {
-    if (!item || !item.type) return;
-    item = { ...item, id };
+    item = normalizeItem(item);
+    if (!item) return;
+    item.id = id;
     const el = nodeById(id);
     if (!el) { restoreItem(item); Library.fitCreatedBoard(); return; }
     if ((drag && drag.el === el) || (resize && resize.el === el)) return; // we are moving it right now
@@ -1912,7 +2530,7 @@ const Rooms = {
 };
 roomsBtn.addEventListener('click', () => {
   if (Library.open) { Library.setOpen(false); Rooms.setOpen(true, !liveMode); }
-  else Rooms.setOpen(!Rooms.open, !liveMode);
+  else { if (!Rooms.open && narrow()) setBoardsOpen(false); Rooms.setOpen(!Rooms.open, !liveMode); }
 });
 document.getElementById('rooms-close').addEventListener('click', () => Rooms.setOpen(false, !liveMode));
 document.getElementById('rooms-new-btn').addEventListener('click', () => openRoomForm('create'));
@@ -1921,16 +2539,24 @@ setInterval(() => { if (Rooms.open && Rooms.state === 'ok') Rooms.render(); }, 6
 // ════════════════════════════════════════════════
 // BOOT
 // ════════════════════════════════════════════════
-loadFromStorage();
-activeBoardId = boards[0].id;
-restoreBoard(boards[0]);
-renderTabs();
-updateLiveUI();
-Library.init();
-Rooms.setOpen(Rooms.prefOpen());
+// Boards load asynchronously; until they are in, the page is inert so nothing can be edited or saved over them.
+const bootParts = ['board-bar', 'toolbar', 'stage'].map(id => document.getElementById(id));
+bootParts.forEach(el => { el.inert = true; });
+(async function boot() {
+  if (typeof Library === 'undefined') throw new Error('image-library.js did not load.');
+  const state = await Store.load();
+  activeBoardId = useWorkspace(state);
+  restoreBoard(boards.find(b => b.id === activeBoardId));
+  setBoardsOpen(boardsPref());
+  renderTabs();
+  updateLiveUI();
+  Library.init();
+  Rooms.setOpen(Rooms.prefOpen());
+  bootParts.forEach(el => { el.inert = false; });
+  if (Store.mode === 'blocked') showNotice('Your saved boards could not be opened. They have not been deleted. Close other Constellation tabs and reload; anything you add now will not be saved.', [['Reload', () => location.reload()]]);
+  else saveToStorage(); // the first run after the move to IndexedDB copies the old boards across
 
-// Opened from a share link? Join straight away.
-(function autoJoin() {
+  // Opened from a share link? Join straight away.
   const code = new URLSearchParams(location.search).get('room');
   if (!code) return;
   if (!Live.available()) { openShareModal(); return; }
@@ -1941,7 +2567,12 @@ Rooms.setOpen(Rooms.prefOpen());
     const e = shareModal.querySelector('#share-error');
     if (e) e.textContent = friendlyError(err);
   });
-})();
+})().catch(err => {
+  // Stay inert and never save: a board that is only half on screen must not replace the stored one.
+  console.error('Startup failed', err);
+  Store.mode = 'blocked';
+  showNotice('Part of the app did not load, so your boards are not shown. They are safe. Check the connection and reload.', [['Reload', () => location.reload()]]);
+});
 </script>
 </body>
 </html>

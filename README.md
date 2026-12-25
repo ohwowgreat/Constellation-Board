@@ -8,7 +8,20 @@ The main page lists every live room, with the names of the people working in eac
 
 ## Where boards are saved
 
-By default every board is saved in the browser you made it in (browser local storage). That is why a board made on one computer does not appear on another. To move a board between computers by hand, use **Export JSON** on one machine and **Import** on the other.
+By default every board is saved in the browser you made it in (IndexedDB). That is why a board made on one computer does not appear on another. To move a board between computers by hand, use **Export JSON** on one machine and **Import** on the other.
+
+Boards made before this used local storage, which held only about a dozen photos. They are copied across the first time the page opens; the old copy stays in local storage as a backup and is not updated. If a save ever fails, a red bar says so and offers **Export All**.
+
+## Organising boards
+
+The **Boards** panel on the left lists your private boards. The **Boards** button at the top hides and shows it.
+
+- **Pin** a board to keep it at the top. It shows which folder it came from, and unpinning puts it back there.
+- **Folders** are one level deep. Make one with the folder button, then drag boards in, or use a board's **⋯** menu and **Move to**. Drag boards or folders to reorder them, or use **Move up** and **Move down**. Deleting a folder moves its boards to Unfiled; it never deletes them.
+- **Find a board** searches board and folder names, ignoring accents.
+- Rename a board by double-clicking it, from its menu, or by clicking its name at the top. Deleting is in the menu.
+
+Pins and folders belong to this browser. They are not included in exported files, and inside a live room the panel lists the room's boards without them.
 
 For a whole class working on one board at the same time, use a **live room** (below).
 
@@ -112,7 +125,7 @@ Two things to know before turning this on. Anyone who opens the site sees the li
 
 Notes:
 
-- Inside a room, the tabs are the room's boards. Adding, renaming, duplicating, deleting and importing boards all happen in the room for everyone.
+- Inside a room, the Boards panel lists the room's boards. Adding, renaming, duplicating, deleting and importing boards all happen in the room for everyone.
 - Export JSON and Export PDF work in a room exactly as they do on private boards.
 - Images are shrunk to at most 1600 px on their longest side when added, so a class full of photos stays fast. The free Firebase plan allows 1 GB of storage and 10 GB of downloads per month, which is plenty for classroom use.
 - If two people edit the same text box at the same moment, the last edit wins.
@@ -139,3 +152,5 @@ The index is stored at `rooms/{CODE}/imageLibrary/{boardId}/{itemId}`, with a SH
 ### Development checks
 
 Serve the project locally with `python -m http.server 8765 --bind 127.0.0.1`, then run `node tests/image-library.spec.cjs` in another terminal. The tests require Playwright and Chromium in your Node environment; set `CHROMIUM_PATH` if Chromium is not at `/usr/bin/chromium`, or `TEST_BASE_URL` for another server address. Firebase requests are replaced with an isolated, persistent database simulation; the tests do not touch classroom rooms. Set `CAPTURE_REVIEW=1` to save desktop/mobile screenshots in `/tmp/constellation-review`.
+
+`node tests/boards.spec.cjs` covers private boards: saving, the move from local storage, text cleaning, layering, Fit and PDF bounds, pins and folders. It needs the same Playwright setup but serves the project itself, so no separate server is required.
