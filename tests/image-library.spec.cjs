@@ -58,7 +58,7 @@ const seed = {
     await page.locator('#library-preview-close').click();
     fs.mkdirSync('/tmp/constellation-review', { recursive: true });
     const buttonColor = await page.locator('#library-create').evaluate(el => getComputedStyle(el).color);
-    assert.equal(buttonColor, 'rgb(15, 15, 15)', 'creation button uses a readable dark foreground');
+    assert.equal(buttonColor, 'rgb(255, 255, 255)', 'creation button uses a readable foreground on its dark ground');
     await page.locator('#library-create').hover();
     assert.equal(await page.locator('#library-create').evaluate(el => getComputedStyle(el).color), buttonColor, 'hover retains the readable foreground');
     await page.mouse.move(0, 0);
@@ -85,13 +85,13 @@ const seed = {
     await page.waitForFunction(code => liveMode && Live.code === code && nodes.length === 2, masterCode);
     assert.equal(await page.locator('.img-node').count(), 2, 'shared master reopens from its room URL');
     const downloadReady = page.waitForEvent('download');
-    await page.locator('#export-board-btn').click();
+    await page.locator('#more-btn').click(); await page.locator('#export-board-btn').click();
     const download = await downloadReady;
     const exported = JSON.parse(fs.readFileSync(await download.path(), 'utf8'));
     assert.equal(exported.items.length, 2, 'master JSON export contains the selected images');
     assert.ok(exported.items.every(item => [sourceA, sourceB].includes(item.src)), 'JSON export retains full pixels');
 
-    await page.locator('#library-btn').click();
+    await page.locator('#more-btn').click(); await page.locator('#open-library-btn').click();
     await page.waitForFunction(() => Library.complete() && Library.entries.size === 3);
     const readsBefore = await page.evaluate(() => __firebaseReads.slice());
     assert.equal(readsBefore.some(read => /^rooms\/[^/]+$/.test(read)), false, 'indexed rooms avoid full room downloads');
@@ -130,7 +130,7 @@ const seed = {
     await page.evaluate(() => Live.deleteBoard(activeBoardId));
     await page.waitForFunction(() => nodes.length === 1);
 
-    await page.locator('#library-btn').click();
+    await page.locator('#more-btn').click(); await page.locator('#open-library-btn').click();
     await page.waitForFunction(() => Library.complete());
     await page.locator(`[data-select="${hashB}"]`).check();
     await page.locator('#library-create').click();
@@ -143,7 +143,7 @@ const seed = {
     await page.locator('#library-master-submit').click();
     await page.waitForFunction(() => liveMode && Live.info.name === 'Retry master' && nodes.length === 1);
 
-    await page.locator('#library-btn').click();
+    await page.locator('#more-btn').click(); await page.locator('#open-library-btn').click();
     await page.waitForFunction(() => Library.complete());
     await page.locator(`[data-select="${hashB}"]`).check();
     await page.locator('#library-create').click();
@@ -172,7 +172,7 @@ const seed = {
 
     // An unrelated unreadable room must not block creation from readable sources.
     await page.evaluate(() => { window.__firebaseDenied = ['rooms/ROOMBB/imageLibrary']; });
-    await page.locator('#library-btn').click();
+    await page.locator('#more-btn').click(); await page.locator('#open-library-btn').click();
     await page.waitForFunction(() => Library.settled() && Library.rooms.get('ROOMBB').error);
     await page.waitForFunction(() => document.getElementById('library-status').textContent.includes('Could not load: Place'));
     await page.locator(`[data-select="${hashB}"]`).check();

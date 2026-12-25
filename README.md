@@ -10,16 +10,20 @@ Boards are private until you share them. Shared boards are listed for the whole 
 
 By default every board is saved in the browser you made it in (IndexedDB). That is why a board made on one computer does not appear on another. To move a board between computers by hand, use **Export JSON** on one machine and **Import** on the other.
 
-Boards made before this used local storage, which held only about a dozen photos. They are copied across the first time the page opens; the old copy stays in local storage as a backup and is not updated. If a save ever fails, a red bar says so and offers **Export All**.
+Boards made before this used local storage, which held only about a dozen photos. They are copied across the first time the page opens; the old copy stays in local storage as a backup and is not updated. If a save ever fails, a bar at the top says so and offers **Export All**.
+
+## Finding and opening boards
+
+The app opens on **Contents**: every board on the left, your private ones under **My boards** and the class's under **Shared**, and a preview of the chosen board on the right. Click a board to preview it, and again (or **Open board**) to open it. On a phone, one tap opens it. Looking at a preview never joins or changes a shared board.
+
+A board opens with everything on it in view. Scroll or drag to move in any direction, and pinch or use the buttons below to zoom. The button at the top left shows the boards list beside the board, the arrows at the top right fill the screen, and **⋯** holds renaming, duplicating, exports, the image library and **Clear board**. **Contents** goes back.
 
 ## Organising boards
 
-The **Boards** panel on the left lists every board: your private ones under **My boards**, and the class's under **Shared**. The **Boards** button at the top hides and shows it.
-
 - **Pin** any board, private or shared, to keep it at the top. It shows which folder it came from, and unpinning puts it back there.
-- **Folders** are one level deep. Make one with the folder button, then drag boards in, or use a board's **⋯** menu and **Move to**. Drag boards or folders to reorder them, or use **Move up** and **Move down**. Folders can hold private and shared boards together. Deleting a folder never deletes the boards in it.
-- **Find a board** searches board names, folder names, and the people and codes of shared boards, ignoring accents.
-- Rename a private board by double-clicking it, from its menu, or by clicking its name at the top. Deleting is in the menu. For a shared board, use **Edit name and people** in its menu.
+- **Folders** are one level deep. Make one with **New folder** under the list, then drag boards in, or use a board's **⋯** menu and **Move to**. Drag boards or folders to reorder them, or use **Move up** and **Move down**. Folders can hold private and shared boards together. Deleting a folder never deletes the boards in it.
+- **Find a board or a person** searches board names, folder names, and the people and codes of shared boards, ignoring accents.
+- Rename a private board from its menu, or by clicking its name at the top while it is open. Deleting is in the menu. For a shared board, use **Edit name and people** in its menu.
 - Dragging never shares a private board. Only **Share** does that.
 
 Pins and folders belong to this browser: nobody else sees them, and they are not included in exported files.
@@ -103,9 +107,9 @@ Commit and push to `main` (or edit the file directly on GitHub). The site at con
 ### Using a shared board in class
 
 1. On your computer, open the board you want to share and click **Share → Share this board**. A shared copy goes online with a six character code and a link. Your private copy stays in **My boards** and no longer changes with it.
-2. Put the link or the code on the projector. Students open the link, pick the board under **Shared**, or use **Share** with the code.
-3. Everyone edits together. The bar at the top shows the code and how many people are connected.
-4. **Leave**, or clicking any other board, takes you away from it. The shared board keeps everything; open it again from the list.
+2. Put the link or the code on the projector. Students open the link, pick the board under **Shared**, or choose **Enter a code** under the list.
+3. Everyone edits together. The top of the board shows how many people are connected; **Share** shows the code and link again.
+4. Going back to **Contents**, or opening any other board, takes you away from it. The shared board keeps everything; open it again from the list.
 
 ### The shared list
 
@@ -115,18 +119,18 @@ This is how a class makes its own boards:
 
 1. A student (or a pair) clicks **+** beside **Shared** for an empty board, or **Share** for the board on screen, then gives it a name and types their names ("Ayşe, Bora"). It appears in the list for everyone.
 2. A partner opens the site and clicks the board in the list, or opens the link. Both edit the same board.
-3. The names sit in the bar at the top. **Edit** there changes the board's name or the names; everyone sees the change at once.
+3. The names sit under the title at the top. Click the title, or **⋯** and **Edit name and people**, to change the board's name or the names; everyone sees the change at once.
 4. The teacher sees every shared board, with names and who is online, and opens any of them.
 
 A shared board can have several pages. **Add a page** is in its menu, and the pages are listed under it while it is open. Rooms from before that held several boards show them as pages.
 
-Old links (`?room=CODE`) and codes keep working. Boards shared before the list existed have no entry in it. Each one appears the first time anyone opens it again (by code or link), named after its first page and without names until someone adds them with **Edit**.
+Old links (`?room=CODE`) and codes keep working. Boards shared before the list existed have no entry in it. Each one appears the first time anyone opens it again (by code or link), named after its first page and without names until someone adds them with **Edit name and people**.
 
 Two things to know before turning this on. Anyone who opens the site sees the list and can open any board from it, so a shared board is never private to the people named on it. That is the point for a class. And there is no way to delete a shared board, from the list or otherwise; it stays until it is removed in the Firebase console (Realtime Database → Data → `rooms` and `directory`).
 
 Notes:
 
-- While a shared board is open, **Duplicate** and **Import** add pages to it, for everyone. **+** at the top of the panel always starts a private board.
+- While a shared board is open, **Duplicate** adds a page to it, for everyone. **New board** and **Import** are in Contents and always make private boards.
 - Export JSON and Export PDF work on a shared board exactly as they do on private ones.
 - Images are shrunk to at most 1600 px on their longest side when added, so a class full of photos stays fast. The free Firebase plan allows 1 GB of storage and 10 GB of downloads per month, which is plenty for classroom use.
 - If two people edit the same text box at the same moment, the last edit wins.

@@ -4,379 +4,416 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Constellation Board</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- EB Garamond is the interface. DM Sans and DM Mono are the typefaces of text on boards. -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=EB+Garamond:ital,wght@0,400..600;1,400..600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <!-- Shared boards (class collaboration). Config lives in firebase-config.js -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="image-library.js?v=20261225-1"></script>
-<link rel="stylesheet" href="image-library.css?v=20261013-1">
+<script src="image-library.js?v=20261225-2"></script>
+<link rel="stylesheet" href="image-library.css?v=20261225-2">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #0f0f0f; --surface: #1a1a1a; --surface2: #222;
-  --border: rgba(255,255,255,0.1); --border-hover: rgba(255,255,255,0.2);
-  --text: #e8e8e8; --text-muted: #888;
-  --accent: #FF4D00; --accent-dim: rgba(255,77,0,0.15);
-  --canvas-bg: #141414; --handle: #FF4D00;
-  --mono: 'DM Mono', monospace; --sans: 'DM Sans', sans-serif;
+  /* plaster and paper: the ground holds lists and tools, the page holds the work */
+  --bg: #F0EEEA; --surface: #fff; --surface2: #fff;
+  --border: #DEDAD4; --border-hover: #8A857D; --page-edge: #DAD6CF; --line: #E9E6E1; --soft: #B0ABA3;
+  --text: #2A2826; --text-muted: #625E58; --hov: rgba(42,40,38,0.05); --press: rgba(42,40,38,0.08);
+  --accent: #2A2826; --accent-dim: rgba(42,40,38,0.07); --bad: #8E2F35; --focus: #5C6F8C;
+  --float: 0 0 0 1px rgba(42,40,38,0.07), 0 12px 36px rgba(42,40,38,0.15);
+  --print: 0 1px 2px rgba(42,40,38,0.2);
+  --gutter: 32px; --list: 316px;
+  --sans: 'EB Garamond', 'Songti SC', 'Noto Serif SC', Georgia, serif;
 }
-body { font-family: var(--sans); background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+html { color-scheme: light; }
+body { font: 400 18px/1.4 var(--sans); background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 1.5px solid var(--focus); outline-offset: 2px; }
 
-/* ── BOARD BAR ── */
-#board-bar {
-  display: flex; align-items: center; gap: 8px;
-  background: #111; border-bottom: 1px solid var(--border);
-  padding: 0 12px; flex-shrink: 0; overflow-x: auto; min-height: 38px;
+button { font: 400 17px/1.2 var(--sans); min-height: 44px; padding: 0 12px; border: none; border-radius: 3px; background: transparent; color: var(--text); cursor: pointer; white-space: nowrap; touch-action: manipulation; transition: background 140ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
+button:active { transform: scale(0.98); }
+button:disabled { opacity: 0.45; cursor: default; transform: none; }
+button.primary { background: var(--text); color: #fff; padding: 0 20px; }
+button.line { box-shadow: inset 0 0 0 1px var(--border-hover); padding: 0 24px; }
+button.icon-only { display: inline-grid; place-items: center; width: 44px; padding: 0; }
+button[aria-expanded="true"].icon-only { background: var(--press); }
+#labels-btn[aria-pressed="false"] svg { opacity: 0.4; }
+@media (hover: hover) and (pointer: fine) {
+  button:hover { background: var(--hov); }
+  button.primary:hover { background: #45413D; }
 }
-#board-bar::-webkit-scrollbar { height: 3px; }
-#board-bar::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 2px; }
-#boards-btn { display: flex; align-items: center; gap: 7px; font-size: 11px; padding: 4px 10px; border-radius: 5px; color: var(--text-muted); flex-shrink: 0; }
-#boards-btn.active { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,0.06); }
-#board-title { border: none; padding: 4px 6px; font-size: 13px; font-weight: 500; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
+.danger { color: var(--bad); }
+input[type="text"], input[type="search"] { font: 400 18px/1.3 var(--sans); color: var(--text); }
+input::placeholder { color: var(--text-muted); opacity: 1; }
 
 /* ── NOTICE (storage problems) ── */
-#notice { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; padding: 9px 16px; background: #3a1410; border-bottom: 1px solid #ff6060; color: #ffe3df; font-size: 13px; line-height: 1.45; flex-shrink: 0; }
-#notice[hidden] { display: none; }
+#notice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 6px var(--gutter); background: #F6E4E2; color: #5E1F24; line-height: 1.4; flex-shrink: 0; }
 #notice-actions { display: flex; gap: 8px; }
-#notice-actions button { border-color: rgba(255,255,255,0.35); color: #fff; }
+#notice-actions button { color: inherit; box-shadow: inset 0 0 0 1px rgba(94,31,36,0.5); }
 
-/* ── BOARDS PANEL (private and shared boards, pins, folders) ── */
-#boards-panel { display: none; flex-direction: column; width: 248px; flex-shrink: 0; min-height: 0; background: var(--surface); border-right: 1px solid var(--border); }
-#boards-panel.on { display: flex; }
-#boards-head { display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
-#boards-head h2 { font-family: var(--mono); font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; margin-right: auto; }
-#boards-panel .icon-btn { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: none; border-radius: 5px; color: var(--text-muted); flex-shrink: 0; }
-#boards-panel .icon-btn[hidden] { display: none; }
-#boards-panel .icon-btn:hover { color: var(--text); background: rgba(255,255,255,0.08); }
-#boards-panel svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
-#boards-search-wrap { padding: 10px 10px 4px; flex-shrink: 0; }
-#boards-search { width: 100%; height: 30px; padding: 0 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font: 12px var(--sans); color-scheme: dark; }
-#boards-search::placeholder { color: #8f8f8f; }
-#boards-list { flex: 1; overflow-y: auto; padding: 4px 6px 24px; scrollbar-width: thin; scrollbar-color: #555 transparent; }
-.board-group { border-radius: 7px; padding-bottom: 6px; }
-.board-group-head { display: flex; align-items: center; height: 30px; padding-left: 8px; border-radius: 6px; font-size: 11px; color: var(--text-muted); }
-.board-folder .board-group-head, .board-section .board-group-head { padding-left: 0; }
-.board-folder .board-group-head:hover, .board-section .board-group-head:hover { background: rgba(255,255,255,0.04); }
-.folder-toggle { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; height: 100%; padding: 0 4px 0 6px; border: none; font-size: 12px; font-weight: 500; text-align: left; }
-.folder-toggle:hover { background: transparent; }
-.folder-toggle .chevron { transition: transform 0.12s; color: var(--text-muted); }
-.folder-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
-.folder-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.folder-count { font-family: var(--mono); font-size: 10px; font-weight: 400; color: var(--text-muted); }
-.board-empty { font-size: 12px; line-height: 1.5; color: var(--text-muted); padding: 5px 10px 5px 27px; }
-.board-tab { position: relative; display: flex; align-items: center; height: 32px; border-radius: 6px; color: #b4b4b4; }
-.board-folder .board-tab { padding-left: 17px; }
-.board-tab:hover { background: rgba(255,255,255,0.05); color: var(--text); }
-.board-tab.active { background: var(--accent-dim); color: #fff; }
-.board-tab-name { flex: 1; min-width: 0; height: 100%; padding: 0 4px 0 10px; border: none; color: inherit; font-size: 13px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-tab-name:hover { background: transparent; }
-.row-name, .row-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board-tab.shared { height: 46px; }
-.board-tab.shared .row-name { line-height: 19px; }
-#boards-panel .row-name svg { display: inline-block; width: 13px; height: 13px; margin: 0 6px 0 0; vertical-align: -2px; color: var(--text-muted); }
-#boards-panel .board-tab.active .row-name svg { color: var(--accent); }
-.row-sub { font-size: 11px; line-height: 15px; color: #979797; padding-left: 19px; }
-.board-tab.active .row-sub { color: #c9b0a6; }
-.row-online { flex-shrink: 0; margin-right: 2px; font-family: var(--mono); font-size: 10px; color: var(--accent); }
-.row-online::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
-.board-tab.page { height: 28px; margin-left: 19px; }
-.board-tab.page .board-tab-name { font-size: 12px; }
-.board-section .folder-toggle { color: var(--text-muted); font-size: 11px; font-weight: 400; }
-.board-tab-place { font-size: 11px; color: var(--text-muted); max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 4px; }
-.board-tab .icon-btn, .board-group-head .icon-btn { opacity: 0; }
-.board-tab:hover .icon-btn, .board-tab:focus-within .icon-btn, .board-tab.active .icon-btn, .board-tab.menu-open .icon-btn,
-.board-group-head:hover .icon-btn, .board-group-head:focus-within .icon-btn { opacity: 1; }
-#boards-panel .pin-btn[aria-pressed="true"] { opacity: 1; color: var(--accent); }
-#boards-panel .pin-btn[aria-pressed="true"] svg { fill: currentColor; }
-@media (hover: none) { .board-tab .icon-btn, .board-group-head .icon-btn { opacity: 1; } }
-#boards-panel :focus-visible, #board-menu :focus-visible, #boards-btn:focus-visible, #board-title:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.dragging { opacity: 0.4; }
-.drop-before { box-shadow: 0 -2px 0 var(--accent); }
-.drop-after { box-shadow: 0 2px 0 var(--accent); }
-.drop-into { background: var(--accent-dim); }
-#board-menu { position: fixed; z-index: 90; min-width: 190px; max-width: 260px; max-height: min(420px, calc(100vh - 16px)); overflow-y: auto; padding: 5px; background: var(--surface2); border: 1px solid var(--border-hover); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); }
-#board-menu[hidden] { display: none; }
-#board-menu button { display: block; width: 100%; padding: 7px 10px; border: none; text-align: left; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#board-menu button:hover, #board-menu button:focus-visible { background: rgba(255,255,255,0.08); }
-#board-menu button:disabled { color: #777; background: transparent; cursor: default; }
-#board-menu button.danger { color: #ff8a80; }
-#board-menu .menu-label { padding: 8px 10px 4px; font-size: 11px; color: var(--text-muted); }
-#board-menu hr { border: none; border-top: 1px solid var(--border); margin: 5px 0; }
-@media (max-width: 720px) {
-  #boards-panel { position: absolute; left: 0; top: 0; bottom: 0; z-index: 50; width: min(280px, 86vw); box-shadow: 8px 0 24px rgba(0,0,0,0.4); }
-}
-.board-actions {
-  margin-left: auto; display: flex; gap: 4px; flex-shrink: 0; padding-left: 12px;
-}
-.board-actions button {
-  font-family: var(--sans); font-size: 11px; padding: 4px 10px;
-  border-radius: 5px; border: 1px solid var(--border);
-  background: transparent; color: var(--text-muted); cursor: pointer;
-  transition: all 0.15s; white-space: nowrap;
-}
-.board-actions button:hover { border-color: var(--border-hover); color: var(--text); background: rgba(255,255,255,0.05); }
+/* ── TOP BAR: one row for Contents, another for an open board ── */
+#board-bar { flex-shrink: 0; position: relative; z-index: 30; }
+body[data-view="find"] .board-only, body[data-view="board"] .find-only { display: none !important; }
+.bar-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px var(--gutter) 12px; }
+.app-title { font-size: 24px; line-height: 1.2; font-weight: 400; flex: 1 0 auto; }
+#boards-search-wrap { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; max-width: 330px; padding: 0 8px; box-shadow: 0 1px 0 var(--soft); color: var(--text-muted); }
+#boards-search-wrap:focus-within { box-shadow: 0 1.5px 0 var(--focus); }
+#boards-search { flex: 1; min-width: 0; height: 44px; border: none; outline: none; background: transparent; -webkit-appearance: none; appearance: none; }
+#boards-search::-webkit-search-cancel-button { cursor: pointer; }
+.bar-find .bar-btns { display: flex; margin-right: -12px; }
+.bar-board { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; padding: 10px var(--gutter) 8px; }
+.bar-left { display: flex; margin-left: -12px; }
+.bar-right { display: flex; justify-content: flex-end; align-items: center; margin-right: -12px; }
+.with-icon { display: inline-flex; align-items: center; gap: 10px; }
+.bar-mid { text-align: center; min-width: 0; }
+#board-title { min-width: 44px; min-height: 30px; max-width: 100%; padding: 0 10px; font-size: 25px; line-height: 30px; overflow: hidden; text-overflow: ellipsis; }
+#board-sub { display: flex; justify-content: center; gap: 14px; min-height: 20px; font-size: 16px; line-height: 20px; color: var(--text-muted); white-space: nowrap; overflow: hidden; }
+#board-sub:empty { display: none; }
+#board-sub i { overflow: hidden; text-overflow: ellipsis; }
+#live-status { font-size: 16px; padding: 0 6px; white-space: nowrap; }
+#live-status.offline { color: var(--bad); }
 
-/* ── TOOLBAR ── */
-#toolbar { display: flex; align-items: center; gap: 6px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--border); flex-shrink: 0; flex-wrap: wrap; }
-.tool-group { display: flex; align-items: center; gap: 6px; padding-right: 12px; border-right: 1px solid var(--border); margin-right: 6px; }
-.tool-group:last-child { border-right: none; margin-right: 0; padding-right: 0; }
-.app-title { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; margin-right: 8px; }
-
-button { font-family: var(--sans); font-size: 12px; font-weight: 400; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer; transition: border-color 0.15s, background 0.15s, color 0.15s; white-space: nowrap; }
-button:hover { border-color: var(--border-hover); background: rgba(255,255,255,0.05); }
-button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
-button.primary:hover { background: #e04400; border-color: #e04400; }
-button.secondary { border-color: rgba(255,255,255,0.22); }
-button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
-
-.toggle-btn { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 10px; }
-.toggle-btn .icon { width: 14px; height: 14px; border: 1.5px solid var(--text-muted); border-radius: 3px; display: flex; align-items: center; justify-content: center; transition: border-color 0.15s, background 0.15s; }
-.toggle-btn.active .icon { background: var(--accent); border-color: var(--accent); }
-.toggle-btn.active .icon::after { content: ''; display: block; width: 7px; height: 4px; border-left: 1.5px solid #fff; border-bottom: 1.5px solid #fff; transform: rotate(-45deg) translateY(-1px); }
-
-#count { font-family: var(--mono); font-size: 11px; color: var(--text-muted); margin-left: auto; }
-.color-picker-wrap { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
-.swatch-row { display: flex; gap: 4px; }
-.swatch { width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border); cursor: pointer; transition: transform 0.1s, border-color 0.1s; }
-.swatch:hover { transform: scale(1.15); border-color: var(--border-hover); }
-.swatch.active { border-color: var(--accent); transform: scale(1.15); }
-.custom-color { width: 18px; height: 18px; border-radius: 4px; border: 1px solid var(--border); padding: 0; cursor: pointer; overflow: hidden; }
-
-/* ── CANVAS & WORLD ── */
-#canvas {
-  flex: 1; position: relative; overflow: hidden;
-  background: var(--canvas-bg); transition: background 0.3s;
-  touch-action: none;
-}
-#canvas.pan-ready { cursor: grab; }
-#canvas.panning { cursor: grabbing; }
-
-/* The world has no size of its own: it is an origin that is panned and zoomed with a transform.
-   Nodes can sit at any coordinate, negative included, so the board extends in every direction. */
-#world { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; }
-.zoom-group { gap: 2px; }
-.zoom-group button { padding: 6px 9px; }
-#zoom-readout { font-family: var(--mono); font-size: 11px; min-width: 46px; text-align: center; color: var(--text-muted); }
-#zoom-readout:hover { color: var(--text); }
-
-.dot-grid { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(255,255,255,0.12) 1px, transparent 1px); background-size: 28px 28px; pointer-events: none; }
-#pdf-stage { position: fixed; left: 0; top: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-#drop-hint { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: none; transition: opacity 0.3s; z-index: 5; }
-#drop-hint .hint-icon { width: 56px; height: 56px; border: 1.5px dashed rgba(255,255,255,0.2); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
-#drop-hint p { font-size: 13px; color: rgba(255,255,255,0.25); font-family: var(--mono); }
-#drop-hover-overlay { display: none; position: absolute; inset: 8px; border: 2px dashed var(--accent); border-radius: 12px; background: var(--accent-dim); pointer-events: none; z-index: 1000; }
-#canvas.drag-over #drop-hover-overlay { display: block; }
-
-/* ── NODES ── */
-.canvas-node { position: absolute; user-select: none; cursor: grab; }
-.canvas-node:active { cursor: grabbing; }
-.resize-handle { position: absolute; width: 10px; height: 10px; background: var(--bg); border: 1.5px solid var(--handle); border-radius: 2px; z-index: 10; display: none; }
-.canvas-node.selected .resize-handle { display: block; }
-.resize-handle.tl { top: -5px; left: -5px; cursor: nwse-resize; }
-.resize-handle.tr { top: -5px; right: -5px; cursor: nesw-resize; }
-.resize-handle.bl { bottom: -5px; left: -5px; cursor: nesw-resize; }
-.resize-handle.br { bottom: -5px; right: -5px; cursor: nwse-resize; }
-
-.action-bar { position: absolute; top: -36px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px 6px; white-space: nowrap; z-index: 20; }
-.canvas-node.selected .action-bar { display: flex; }
-.action-bar button { font-size: 11px; padding: 3px 8px; border-radius: 4px; }
-.action-bar .sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
-.action-bar .size-readout { font-family: var(--mono); font-size: 10px; color: var(--text-muted); padding: 3px 6px; pointer-events: none; }
-
-.img-node .img-inner { width: 100%; height: 100%; position: relative; }
-.img-frame { width: 100%; height: 100%; overflow: hidden; border-radius: 6px; border: 1.5px solid transparent; transition: border-color 0.15s; }
-.img-node.selected .img-frame { border-color: var(--accent); }
-.img-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-.img-label { position: absolute; bottom: -26px; left: 0; right: 0; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: text; transition: color 0.15s; display: none; }
-.img-node.selected .img-label { color: var(--text); }
-.labels-on .img-label { display: block; }
-/* light backgrounds: dark captions and hints so they stay readable */
-#canvas.light-bg .img-label { color: #6a6a6a; }
-#canvas.light-bg .img-node.selected .img-label { color: #111; }
-#canvas.light-bg #drop-hint p { color: rgba(0,0,0,0.35); }
-#canvas.light-bg #drop-hint .hint-icon { border-color: rgba(0,0,0,0.2); }
-#canvas.light-bg #drop-hint svg { stroke: rgba(0,0,0,0.3); }
-#canvas.light-bg .text-content:empty::before { color: rgba(0,0,0,0.3); }
-
-.text-node { min-width: 100px; }
-.text-border { width: 100%; min-height: 40px; border: 1.5px solid transparent; border-radius: 6px; transition: border-color 0.15s; position: relative; }
-.text-node.selected .text-border { border-color: var(--accent); }
-.text-content { width: 100%; min-height: 36px; padding: 8px 10px; outline: none; font-family: var(--sans); font-size: 16px; font-weight: 400; color: #e8e8e8; line-height: 1.5; word-break: break-word; white-space: pre-wrap; cursor: text; background: transparent; border: none; display: block; box-sizing: border-box; }
-.text-content:empty::before { content: attr(data-placeholder); color: rgba(255,255,255,0.2); pointer-events: none; }
-.text-format-bar { position: absolute; top: -44px; left: 50%; transform: translateX(-50%); display: none; align-items: center; gap: 3px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; white-space: nowrap; z-index: 21; }
-.text-node.selected .text-format-bar { display: flex; }
-.text-format-bar button { font-size: 11px; padding: 3px 8px; border-radius: 4px; }
-.text-format-bar .sep { width: 1px; height: 14px; background: var(--border); margin: 0 3px; }
-.text-format-bar select { font-family: var(--sans); font-size: 11px; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 3px 5px; cursor: pointer; }
-.text-format-bar select option { background: #1a1a1a; }
-.fmt-btn { font-weight: 600; min-width: 26px; text-align: center; }
-.fmt-btn.active { background: rgba(255,77,0,0.2) !important; border-color: var(--accent) !important; color: var(--accent) !important; }
-
-/* ── MODAL ── */
-#modal-overlay, #share-overlay, #room-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; }
-#modal-overlay.open, #share-overlay.open, #room-overlay.open { display: flex; }
-#modal, #share-modal, #room-modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px 28px; width: 340px; }
-#modal h3, #share-modal h3, #room-modal h3 { font-size: 14px; font-weight: 500; margin-bottom: 14px; }
-#modal input[type="text"], #share-modal input[type="text"], #room-modal input[type="text"] { width: 100%; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: var(--sans); font-size: 13px; outline: none; margin-bottom: 16px; }
-#modal input[type="text"]:focus, #share-modal input[type="text"]:focus, #room-modal input[type="text"]:focus { border-color: var(--accent); }
-#modal .modal-btns, #share-modal .modal-btns, #room-modal .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
-#modal .modal-btns button, #share-modal .modal-btns button, #room-modal .modal-btns button { font-size: 12px; padding: 6px 16px; }
-
-#file-input { display: none; }
-#import-input { display: none; }
-
-/* ── SHARED BOARDS ── */
-.board-actions button#share-btn { border-color: rgba(255,77,0,0.5); color: var(--accent); }
-.board-actions button#share-btn:hover { background: var(--accent-dim); color: var(--accent); }
-.board-actions button#share-btn.live { background: var(--accent); border-color: var(--accent); color: #fff; }
-#live-bar {
-  display: none; align-items: center; gap: 12px; padding: 5px 16px;
-  background: #1c0e06; border-bottom: 1px solid rgba(255,77,0,0.35);
-  font-size: 12px; color: var(--text-muted); flex-shrink: 0; min-height: 32px;
-}
-#live-bar.on { display: flex; }
-#live-bar .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: livepulse 1.6s infinite; flex-shrink: 0; }
-@keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(255,77,0,0.6); } 70% { box-shadow: 0 0 0 7px rgba(255,77,0,0); } 100% { box-shadow: 0 0 0 0 rgba(255,77,0,0); } }
-#live-bar .live-code { font-family: var(--mono); font-size: 13px; color: var(--text); letter-spacing: 0.14em; }
-#live-bar .live-link { font-family: var(--mono); font-size: 11px; color: var(--text-muted); max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#live-bar button { font-size: 11px; padding: 3px 9px; }
-#live-bar .live-status { margin-left: auto; font-family: var(--mono); font-size: 11px; }
-#live-bar .live-status.offline { color: #ff6060; }
-#share-modal { width: 440px; }
-#share-modal p { font-size: 12px; color: var(--text-muted); line-height: 1.55; margin-bottom: 12px; }
-#share-modal .share-section { padding: 14px 0; border-top: 1px solid var(--border); }
-#share-modal .share-section.first { border-top: none; padding-top: 0; }
-#share-modal h4 { font-size: 12px; font-weight: 500; margin-bottom: 8px; color: var(--text); }
-#share-modal .row { display: flex; gap: 8px; align-items: center; }
-#share-modal .row input[type="text"] { margin-bottom: 0; flex: 1; font-family: var(--mono); letter-spacing: 0.12em; text-transform: uppercase; }
-#share-modal .big-code { font-family: var(--mono); font-size: 42px; letter-spacing: 0.22em; color: var(--accent); text-align: center; padding: 6px 0 2px; user-select: all; }
-#share-modal .share-link { font-family: var(--mono); font-size: 11px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; word-break: break-all; user-select: all; margin: 10px 0; }
-#share-modal .share-error { color: #ff6060; font-size: 12px; min-height: 16px; margin-top: 8px; }
-#share-modal ol { font-size: 12px; color: var(--text-muted); line-height: 1.6; padding-left: 18px; margin-bottom: 12px; }
-#share-modal code { font-family: var(--mono); font-size: 11px; color: var(--text); background: var(--bg); padding: 1px 5px; border-radius: 4px; }
-#share-modal .recent { display: flex; flex-wrap: wrap; gap: 6px; }
-#share-modal .recent button { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; }
-#share-modal a { color: var(--accent); }
-#live-bar .live-title { color: var(--text); max-width: 18vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#live-bar .live-names { color: var(--text); max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#live-bar .live-names.empty { color: var(--text-muted); font-style: italic; }
-#live-bar .live-sep { color: var(--border-hover); }
+/* ── POPOVERS AND MENUS ── */
+.pop { position: absolute; z-index: 40; padding: 6px; background: var(--surface); border-radius: 4px; box-shadow: var(--float); }
+.pop button { display: block; width: 100%; text-align: left; }
+.pop hr, #board-menu hr { border: none; border-top: 1px solid var(--line); margin: 6px 0; }
+#actions-pop { right: 20px; top: 100%; min-width: 240px; }
+#aspect-btn { display: flex !important; align-items: center; justify-content: space-between; gap: 20px; }
+.tick { width: 26px; height: 16px; border-radius: 8px; background: var(--soft); position: relative; transition: background 140ms ease; }
+.tick::after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform 140ms ease; }
+#aspect-btn[aria-checked="true"] .tick { background: var(--text); } #aspect-btn[aria-checked="true"] .tick::after { transform: translateX(10px); }
+#count { padding: 8px 12px 6px; font-size: 16px; font-style: italic; color: var(--text-muted); }
+#count:empty { display: none; }
+#board-menu { position: fixed; z-index: 90; min-width: 210px; max-width: 290px; max-height: min(480px, calc(100vh - 16px)); overflow-y: auto; padding: 6px; background: var(--surface); border-radius: 4px; box-shadow: var(--float); }
+#board-menu button { display: block; width: 100%; min-height: 40px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+#board-menu .menu-label { padding: 6px 12px 2px; font-size: 16px; font-style: italic; color: var(--text-muted); }
+@media (hover: none) { #board-menu button { min-height: 44px; } }
 
 /* ── STAGE ── */
 #stage { display: flex; flex: 1; min-height: 0; position: relative; }
-.board-actions button.active { color: var(--text); border-color: var(--border-hover); background: rgba(255,255,255,0.06); }
-.rooms-msg { font-size: 12px; color: var(--text-muted); line-height: 1.55; padding: 8px 8px 10px; }
-.rooms-msg code { font-family: var(--mono); font-size: 11px; color: var(--text); background: var(--bg); padding: 1px 5px; border-radius: 4px; }
-/* ── SHARED BOARD DETAILS ── */
-#room-modal { width: 380px; }
-#room-modal label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 5px; }
-#room-modal p { font-size: 12px; color: var(--text-muted); line-height: 1.55; margin: -6px 0 14px; }
-#room-modal .share-error { color: #ff6060; font-size: 12px; min-height: 16px; margin: -6px 0 8px; }
+
+/* ── BOARDS LIST (private and shared boards, pins, folders): the Contents page, and beside an open board ── */
+#boards-panel { display: none; flex-direction: column; width: var(--list); flex-shrink: 0; min-height: 0; position: relative; z-index: 1; margin-right: -1px; }
+#boards-panel.on { display: flex; }
+body[data-view="find"] #boards-panel { width: 364px; }
+#boards-list { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+#boards-panel svg.i { width: 18px; height: 18px; }
+.board-group { padding-bottom: 14px; }
+.board-group-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 calc(var(--gutter) + 1px) 0 var(--gutter); margin-right: 1px; background: var(--bg); font-size: 17px; font-style: italic; color: var(--text-muted); }
+.board-group-head::before { content: ''; position: absolute; left: var(--gutter); right: var(--gutter); top: 0; border-top: 1px solid var(--border); }
+#boards-panel .pinned-mark { width: 14px; height: 14px; fill: currentColor; }
+.folder-toggle { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 40px; margin-left: -8px; padding: 0 8px; font-size: 17px; font-style: italic; color: inherit; text-align: left; }
+.folder-name { white-space: normal; line-height: 1.3; }
+.folder-count { font-size: 15px; font-style: normal; }
+.folder-count, .folder-toggle .chevron { display: none; }
+.folder-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+.folder-toggle[aria-expanded="false"] .chevron, .folder-toggle[aria-expanded="false"] .folder-count, .folder-toggle:focus-visible .chevron { display: block; }
+#boards-panel .icon-btn { display: grid; place-items: center; width: 34px; min-height: 0; height: 36px; padding: 0; color: var(--text-muted); flex-shrink: 0; }
+.board-group-head .icon-btn { position: absolute; right: calc(var(--gutter) - 8px); top: 2px; background: var(--bg); opacity: 0; transition: opacity 140ms ease; }
+.board-group-head:hover .icon-btn, .board-group-head:focus-within .icon-btn, .board-group-head .new-shared-btn { opacity: 1; }
+#boards-panel .more-btn:hover, #boards-panel .new-shared-btn:hover, #boards-panel .pin-btn:hover { color: var(--text); }
+.board-empty, .rooms-msg { font-size: 17px; line-height: 1.4; color: var(--text-muted); padding: 2px var(--gutter) 6px; }
+.rooms-msg button { margin: 4px 0 0 -12px; color: var(--text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.board-tab { position: relative; display: flex; align-items: center; min-height: 44px; color: var(--text); }
+.board-tab-name { display: block; flex: 1; min-width: 0; align-self: stretch; min-height: 44px; padding: 6px 0 6px var(--gutter); border-radius: 0; text-align: left; overflow: hidden; }
+.board-tab-name:active { transform: none; }
+.row-name, .row-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-name { font-size: 22px; line-height: 28px; }
+.row-sub { font-size: 16px; line-height: 20px; font-style: italic; color: var(--text-muted); margin-top: -2px; }
+.row-sub .board-tab-place + .row-names::before { content: ', '; }
+.row-side { display: flex; align-items: center; gap: 8px; padding: 0 var(--gutter) 0 10px; font-size: 16px; color: var(--text-muted); white-space: nowrap; }
+.row-online { font-variant-numeric: tabular-nums; color: var(--text); }
+.row-online::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 2px; }
+.row-tools { position: absolute; right: calc(var(--gutter) - 9px); top: 0; bottom: 0; display: flex; align-items: center; opacity: 0; transition: opacity 140ms ease; }
+.board-tab:hover .row-tools, .board-tab:focus-within .row-tools, .board-tab.menu-open .row-tools { opacity: 1; }
+.board-tab:hover .row-side, .board-tab:focus-within .row-side, .board-tab.menu-open .row-side { visibility: hidden; }
+#boards-panel .pin-btn[aria-pressed="true"] { color: var(--text); }
+#boards-panel .pin-btn[aria-pressed="true"] svg, #preview-pin[aria-pressed="true"] svg { fill: currentColor; }
+/* the chosen board turns to paper and runs into the page beside it */
+.board-tab.active { background: var(--surface); }
+@media (hover: hover) and (pointer: fine) { .board-tab:not(.active):hover { background: var(--hov); } .board-tab-name:hover { background: transparent; } }
+.board-tab.page { min-height: 40px; }
+.board-tab.page .board-tab-name { padding-left: calc(var(--gutter) + 18px); }
+.board-tab.page .row-name { font-size: 18px; line-height: 26px; }
+@media (hover: none) {
+  #boards-panel .icon-btn { width: 44px; height: 44px; }
+  .row-tools { display: none; }
+  .board-tab.active .row-tools { display: flex; opacity: 1; }
+  .board-tab.active .row-side { visibility: hidden; }
+  .board-group-head .icon-btn { opacity: 1; right: calc(var(--gutter) - 12px); top: -2px; background: none; }
+  .board-group-head .folder-toggle { padding-right: 36px; }
+}
+#boards-panel :focus-visible { outline-offset: -2px; }
+#boards-foot { display: flex; flex-shrink: 0; gap: 4px; margin: 0 calc(var(--gutter) - 12px) 8px; }
+#boards-foot button { color: var(--text-muted); }
+.dragging { opacity: 0.4; }
+.drop-before { box-shadow: 0 -2px 0 var(--focus); z-index: 3; }
+.drop-after { box-shadow: 0 2px 0 var(--focus); z-index: 3; }
+.drop-into { background: var(--accent-dim); }
+
+/* ── CONTENTS: the chosen board, as a plate ── */
+#preview { flex: 1; min-width: 0; display: flex; flex-direction: column; margin: 0 var(--gutter) var(--gutter) 0; background: var(--surface); box-shadow: inset 0 0 0 1px var(--page-edge); }
+body[data-view="board"] #preview { display: none; }
+#preview-pics { flex: 1; min-height: 0; margin: 36px 44px; container-type: size; display: grid; place-items: center; }
+#preview-open { position: relative; display: block; min-height: 0; padding: 0; width: min(100cqw, 100cqh * var(--r)); aspect-ratio: var(--r); }
+#preview-open:hover, #preview-open:active { background: none; transform: none; }
+#preview-open { container-type: inline-size; }
+#preview-open span.text { background: none; box-shadow: none; line-height: 1.5; text-align: left; white-space: pre-wrap; font-family: 'DM Sans', sans-serif; }
+#preview-open span { position: absolute; overflow: hidden; box-shadow: var(--print); background: var(--line); }
+#preview-open img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#preview-msg { max-width: 34ch; text-align: center; font-style: italic; color: var(--text-muted); }
+#preview-works { display: none; margin: 0 24px; padding: 14px 0 16px; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.35; }
+#preview-works h3 { font-size: 17px; font-weight: 400; font-style: italic; color: var(--text-muted); margin-bottom: 4px; }
+#preview-works li { list-style: none; padding: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 44px; padding: 18px 0 22px; border-top: 1px solid var(--line); }
+.preview-text { flex: 1 1 230px; min-width: 0; }
+#preview-name { font-size: 36px; line-height: 1.12; font-weight: 400; letter-spacing: -0.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#preview-sub { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 3px; font-size: 17px; line-height: 1.35; color: var(--text-muted); }
+.preview-btns { display: flex; gap: 8px; }
+
+/* ── THE OPEN BOARD ── */
+#page { flex: 1; min-width: 0; position: relative; margin: 0 var(--gutter); }
+body.side #page { margin-left: 0; }
+#page::after { content: ''; position: absolute; inset: 0; z-index: 3; box-shadow: inset 0 0 0 1px var(--page-edge); pointer-events: none; }
+/* Hidden, never removed: items are saved by measuring them, so the board must keep its layout behind Contents. */
+body[data-view="find"] #page { position: absolute; inset: 0; margin: 0; visibility: hidden; }
+#canvas { position: absolute; inset: 0; overflow: hidden; background: #fff; touch-action: none; overscroll-behavior: contain; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#canvas.panning, #canvas.panning * { cursor: grabbing; }
+/* The world has no size of its own: it is an origin that is panned and zoomed with a transform.
+   Nodes can sit at any coordinate, negative included, so the board extends in every direction. */
+#world { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; --inv: 1; --cap: 14px; }
+.over-page { position: absolute; z-index: 4; background: var(--surface); box-shadow: var(--float); }
+#fit-back-btn { left: 50%; bottom: 20px; transform: translateX(-50%); }
+#full-exit-btn { right: 12px; top: 12px; }
+body:not(.full) #full-exit-btn { display: none; }
+body.full #board-bar, body.full #toolbar, body.full #boards-panel, body.full #page::after { display: none; }
+body.full #page { margin: 0; }
+#pdf-stage { position: fixed; left: 0; top: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+#drop-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity 0.2s; z-index: 1; }
+#drop-hint p { max-width: 30ch; text-align: center; font-style: italic; color: #CFCBC4; }
+#canvas.light-bg #drop-hint p { color: var(--text-muted); }
+#drop-hover-overlay { display: none; position: absolute; inset: 10px; border: 1.5px dashed currentColor; color: #CFCBC4; pointer-events: none; z-index: 1000; }
+#canvas.light-bg #drop-hover-overlay { color: var(--text-muted); }
+#canvas.drag-over #drop-hover-overlay { display: block; }
+
+/* ── TOOLS ── */
+#toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px var(--gutter) 10px; flex-shrink: 0; position: relative; z-index: 30; }
+body[data-view="find"] #toolbar { display: none; }
+.step { display: flex; min-width: 0; margin-left: -12px; }
+.step.next { justify-content: flex-end; margin: 0 -12px 0 0; }
+.step button { display: inline-flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; font-size: 18px; }
+.step span { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+.flip { transform: scaleX(-1); }
+.tools { display: flex; align-items: center; }
+.tools .rule { width: 1px; height: 22px; margin: 0 12px; background: var(--soft); opacity: 0.7; }
+#zoom-readout { min-width: 58px; padding: 0 4px; text-align: center; font-variant-numeric: tabular-nums; }
+#bg-pop { left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; }
+#swatches { display: flex; }
+#swatches .swatch { display: grid; place-items: center; width: 44px; padding: 0; }
+.swatch::before { content: ''; width: 26px; height: 26px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(42,40,38,0.22); }
+.swatch.active::before { outline: 1.5px solid var(--text); outline-offset: 3px; }
+.custom-color { width: 28px; height: 28px; padding: 0; border: 1px solid var(--border-hover); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+.custom-color::-webkit-color-swatch-wrapper { padding: 0; } .custom-color::-webkit-color-swatch { border: none; }
+#bg-pop .custom-color { margin: 0 8px; }
+
+/* ── NODES ── */
+.canvas-node { position: absolute; user-select: none; -webkit-user-select: none; cursor: grab; }
+.canvas-node:active { cursor: grabbing; }
+/* Handles, outline and bars keep their size on screen at every zoom level. */
+.resize-handle { position: absolute; width: 28px; height: 28px; z-index: 10; display: none; transform: scale(var(--inv)); }
+.canvas-node.selected .resize-handle { display: block; }
+.resize-handle.tl { top: -14px; left: -14px; cursor: nwse-resize; }
+.resize-handle.tr { top: -14px; right: -14px; cursor: nesw-resize; }
+.resize-handle.bl { bottom: -14px; left: -14px; cursor: nesw-resize; }
+.resize-handle.br { bottom: -14px; right: -14px; cursor: nwse-resize; }
+.resize-handle.br::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: #fff; border: 2px solid #2A2826; box-shadow: 0 0 0 1.5px #fff; }
+@media (pointer: coarse) {
+  .resize-handle.br { width: 44px; height: 44px; right: -22px; bottom: -22px; }
+  .resize-handle.br::after { inset: 15px; }
+  .canvas-node.selected .resize-handle:not(.br) { display: none; }
+}
+.canvas-node.tight.selected .resize-handle:not(.br) { display: none; }
+
+.action-bar, .text-format-bar { position: absolute; left: 0; top: 0; display: none; align-items: center; transform: scale(var(--inv)); transform-origin: 0 0; padding: 4px; background: #fff; color: var(--text); border-radius: 4px; box-shadow: var(--float); white-space: nowrap; z-index: 20; cursor: default; }
+.canvas-node.selected .action-bar, .canvas-node.selected .text-format-bar { display: flex; }
+#world.moving .action-bar, #world.moving .text-format-bar, .bar-away { visibility: hidden; }
+.cap-inp { width: 190px; height: 44px; padding: 0 10px; border: none; background: transparent; outline: none; text-overflow: ellipsis; -webkit-user-select: text; user-select: text; }
+.cap-inp:focus { box-shadow: inset 0 -1.5px 0 var(--focus); }
+.size-readout { position: absolute; left: 50%; top: 50%; padding: 3px 9px; border-radius: 3px; background: rgba(42,40,38,0.82); color: #fff; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translate(-50%, -50%) scale(var(--inv)); pointer-events: none; display: none; }
+#world.sizing .selected .size-readout { display: block; }
+
+.img-node .img-inner { width: 100%; height: 100%; position: relative; }
+.img-frame { width: 100%; height: 100%; overflow: hidden; box-shadow: var(--print); }
+.img-node.selected .img-frame { outline: calc(1.5px * var(--inv)) solid #2A2826; outline-offset: calc(3px * var(--inv)); }
+.img-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.img-label { position: absolute; top: 100%; left: 0; right: 0; padding-top: 7px; font-size: var(--cap, 14px); line-height: 1.3; color: #CFCBC4; overflow: hidden; overflow-wrap: anywhere; display: none; cursor: text; }
+.labels-on .img-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.img-label[contenteditable="true"] { display: block; -webkit-user-select: text; user-select: text; outline: none; }
+/* light backgrounds: dark captions and rings, so they stay readable */
+.light-bg .img-label { color: #4A4743; }
+#canvas:not(.light-bg) .img-node.selected .img-frame { outline-color: #fff; }
+#canvas.light-bg .text-content:empty::before { color: rgba(0,0,0,0.45); }
+
+.text-node { min-width: 100px; }
+.text-border { width: 100%; min-height: 40px; border: 1.5px solid transparent; position: relative; }
+.text-node.selected .text-border { border-color: #2A2826; }
+#canvas:not(.light-bg) .text-node.selected .text-border { border-color: #fff; }
+/* Text keeps the typeface it was written in; the redesign must not reflow anyone's board. */
+.text-content { width: 100%; min-height: 36px; padding: 8px 10px; outline: none; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 400; color: #e8e8e8; line-height: 1.5; word-break: break-word; white-space: pre-wrap; cursor: text; background: transparent; border: none; display: block; -webkit-user-select: text; user-select: text; }
+.text-content:empty::before { content: attr(data-placeholder); color: rgba(255,255,255,0.5); pointer-events: none; }
+.text-format-bar { gap: 2px; }
+.text-format-bar select { height: 40px; padding: 0 6px; border: none; border-radius: 3px; background: transparent; color: var(--text); font: 400 17px var(--sans); cursor: pointer; }
+.text-format-bar .custom-color { margin: 0 6px; }
+.text-format-bar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+
+.bg-color-inp { display: none; } .text-format-bar:has(.bg-toggle-btn.active) .bg-color-inp { display: block; }
+.fmt-btn { min-width: 40px; padding: 0 8px; }
+.fmt-btn.active { background: var(--press); }
+
+/* ── DIALOGS ── */
+#modal-overlay, #share-overlay, #room-overlay { display: none; position: fixed; inset: 0; background: rgba(42,40,38,0.32); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+#modal-overlay.open, #share-overlay.open, #room-overlay.open { display: flex; }
+#modal, #share-modal, #room-modal { width: 400px; max-width: 100%; max-height: 100%; overflow-y: auto; padding: 26px 30px 22px; background: var(--surface); border-radius: 4px; box-shadow: var(--float); }
+#share-modal { width: 470px; }
+#modal h3, #share-modal h3, #room-modal h3 { font-size: 25px; line-height: 1.2; font-weight: 400; margin-bottom: 12px; }
+#modal input[type="text"], #share-modal input[type="text"], #room-modal input[type="text"] { width: 100%; height: 44px; padding: 0 2px; border: none; border-radius: 0; background: transparent; box-shadow: 0 1px 0 var(--border-hover); outline: none; margin-bottom: 20px; }
+#modal input[type="text"]:focus, #share-modal input[type="text"]:focus, #room-modal input[type="text"]:focus { box-shadow: 0 1.5px 0 var(--focus); }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+#share-modal p, #room-modal p { font-size: 17px; line-height: 1.45; color: var(--text-muted); margin-bottom: 14px; }
+#room-modal label { display: block; font-size: 17px; font-style: italic; color: var(--text-muted); }
+.share-error { color: var(--bad); font-size: 17px; min-height: 24px; }
+#share-modal .share-section { padding: 16px 0; border-top: 1px solid var(--line); }
+#share-modal .share-section.first { border-top: none; padding-top: 0; }
+#share-modal h4 { font-size: 19px; font-weight: 400; margin-bottom: 4px; }
+#share-modal .row { display: flex; gap: 8px; align-items: center; }
+#share-modal .row input[type="text"] { margin-bottom: 0; flex: 1; letter-spacing: 0.12em; text-transform: uppercase; }
+#share-modal .big-code { font-size: 46px; line-height: 1.2; letter-spacing: 0.2em; margin-right: -0.2em; text-align: center; padding: 4px 0; font-variant-numeric: lining-nums; user-select: all; }
+#share-modal .share-link { font-size: 17px; padding: 10px 12px; background: var(--bg); border-radius: 3px; word-break: break-all; user-select: all; margin: 10px 0; }
+#share-modal ol { font-size: 17px; line-height: 1.5; color: var(--text-muted); padding-left: 20px; margin-bottom: 12px; }
+code { font: 0.86em ui-monospace, Menlo, monospace; color: var(--text); background: var(--bg); padding: 1px 5px; border-radius: 3px; }
+#share-modal .recent { display: flex; flex-wrap: wrap; gap: 6px; }
+#share-modal .recent button { box-shadow: inset 0 0 0 1px var(--border); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#share-modal a { color: inherit; }
+#file-input, #import-input { display: none; }
+#toast { position: fixed; left: 50%; bottom: 84px; z-index: 120; transform: translateX(-50%); padding: 10px 18px; background: var(--text); color: #fff; border-radius: 4px; font-size: 17px; opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+#toast.on { opacity: 1; }
+
+/* ── iPAD AND NARROW WINDOWS: the list slides over the board instead of squeezing it ── */
+@media (max-width: 1000px) {
+  :root { --gutter: 20px; --list: 284px; }
+  body[data-view="find"] #boards-panel { width: 284px; }
+  #preview { margin: 0 16px 16px 0; }
+  #preview-pics { margin: 24px; }
+  .preview-foot { margin: 0 24px; }
+  #page, body.side #page { margin: 0 16px; }
+  .row-name { font-size: 20px; }
+  body[data-view="board"] #boards-panel { position: absolute; left: 0; top: 0; bottom: 0; z-index: 8; background: var(--bg); box-shadow: 1px 0 0 var(--page-edge), 16px 0 36px -12px rgba(42,40,38,0.18); clip-path: inset(0 -48px 0 0); }
+}
+@media (max-width: 1000px) and (min-height: 900px) { #preview-works:not(:empty) { display: block; } }
+@media (max-width: 860px) { .tools .rule { margin: 0 4px; } .step span { max-width: 10ch; } }
+/* Phones: no plate, a tap opens the board */
+@media (max-width: 640px) {
+  :root { --gutter: 16px; --list: 86vw; }
+  body[data-view="find"] #boards-panel { width: 100%; margin: 0; }
+  #preview { display: none; }
+  .bar-find { gap: 0 12px; padding-top: 8px; } #boards-search-wrap { order: 3; flex: 1 1 100%; max-width: none; }
+  .bar-find button { padding: 0 8px; }
+  #contents-btn span, #live-status:not(.offline), .step span { display: none; }
+  #page, body.side #page { margin: 0; }
+  #board-title { font-size: 20px; }
+  .bar-board { grid-template-columns: auto minmax(0, 1fr) auto; padding: 4px 12px; }
+  #toolbar { display: flex; justify-content: center; gap: 0; padding: 4px; } .step { margin: 0 !important; }
+  .step button, .tools button { padding: 0 4px; } .tools .rule { display: none; } button.icon-only { width: 38px; } .tools #zoom-out-btn, .tools #zoom-in-btn { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; } button:active { transform: none; } }
 </style>
 </head>
-<body>
-
+<body data-view="find">
 <div id="notice" role="alert" hidden><span id="notice-text"></span><span id="notice-actions"></span></div>
 
-<!-- BOARD BAR -->
-<div id="board-bar">
-  <button id="boards-btn" aria-controls="boards-panel" aria-expanded="false" title="Show or hide your boards">Boards</button>
-  <button id="board-title" title="Rename this board"></button>
-  <div class="board-actions">
-    <button id="library-btn" aria-controls="image-library" aria-expanded="false">Library</button>
-    <button id="share-btn" title="Share this board with a class">Share</button>
-    <button id="duplicate-board-btn">Duplicate</button>
-    <button id="export-board-btn">Export JSON</button>
-    <button id="export-pdf-btn">Export PDF</button>
-    <button id="export-workspace-btn">Export All</button>
-    <button id="import-btn">Import</button>
-  </div>
-</div>
-
-<!-- SHARED BOARD BAR -->
-<div id="live-bar">
-  <span class="live-dot"></span>
-  <span>Shared board</span>
-  <span class="live-code" id="live-code"></span>
-  <span class="live-sep">·</span>
-  <span class="live-title" id="live-title"></span>
-  <span class="live-names" id="live-names"></span>
-  <button id="live-names-btn" title="Rename this board and list who is working on it">Edit</button>
-  <span class="live-link" id="live-link"></span>
-  <button id="live-copy-btn">Copy link</button>
-  <span class="live-status" id="live-status"></span>
-  <button id="live-leave-btn" title="Go back to your own boards. This board stays online.">Leave</button>
-</div>
-
-<!-- TOOLBAR -->
-<div id="toolbar">
-  <span class="app-title">canvas</span>
-  <div class="tool-group">
-    <button class="primary" id="upload-btn">+ Images</button>
-    <button class="secondary" id="text-btn">T+ Text</button>
-  </div>
-  <div class="tool-group">
-    <button class="toggle-btn" id="aspect-btn"><span class="icon"></span>Lock ratio</button>
-    <button class="toggle-btn" id="labels-btn"><span class="icon"></span>Labels</button>
-  </div>
-  <div class="tool-group color-picker-wrap">
-    <span>BG</span>
-    <div class="swatch-row" id="swatches">
-      <div class="swatch active" style="background:#141414" data-color="#141414"></div>
-      <div class="swatch" style="background:#1a1a2e" data-color="#1a1a2e"></div>
-      <div class="swatch" style="background:#0d1f0d" data-color="#0d1f0d"></div>
-      <div class="swatch" style="background:#f5f0e8" data-color="#f5f0e8"></div>
-      <div class="swatch" style="background:#ffffff" data-color="#ffffff"></div>
-      <div class="swatch" style="background:#1a0a00" data-color="#1a0a00"></div>
+<!-- TOP BAR: Contents (the list of boards), or the open board -->
+<header id="board-bar">
+  <div class="bar-find find-only">
+    <h1 class="app-title">Constellation Board</h1>
+    <label id="boards-search-wrap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21"/></svg><input type="search" id="boards-search" placeholder="Find a board or a person" aria-label="Find a board or a person" autocomplete="off"></label>
+    <div class="bar-btns">
+      <button id="library-btn" aria-controls="image-library" aria-expanded="false" title="Every image on the shared boards">Library</button>
+      <button id="import-btn" title="Add boards from a file">Import</button>
+      <button id="add-board-btn">New board</button>
     </div>
-    <input type="color" class="custom-color" id="custom-bg" value="#141414">
   </div>
-  <div class="tool-group zoom-group">
-    <button id="zoom-out-btn" title="Zoom out (ctrl + minus)">−</button>
-    <button id="zoom-readout" title="Reset to 100% (ctrl + 0)">100%</button>
-    <button id="zoom-in-btn" title="Zoom in (ctrl + plus)">+</button>
-    <button id="zoom-fit-btn" title="Fit everything on screen (ctrl + 1)">Fit</button>
+  <div class="bar-board board-only">
+    <div class="bar-left">
+      <button id="boards-btn" class="icon-only" aria-controls="boards-panel" aria-expanded="false" aria-label="Boards list" title="Boards list"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.5 5v14"/></svg></button>
+      <button id="contents-btn" class="with-icon" title="Back to all boards"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Contents</span></button>
+    </div>
+    <div class="bar-mid">
+      <button id="board-title" title="Rename this board"></button>
+      <div id="board-sub"></div>
+    </div>
+    <div class="bar-right">
+      <span id="live-status" role="status"></span>
+      <button id="share-btn" title="Work on this board with others">Share</button>
+      <button id="full-btn" class="icon-only" aria-label="Full screen" title="Full screen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-5.5 5.5M10 19H5v-5M5 19l5.5-5.5"/></svg></button>
+      <button id="more-btn" class="icon-only" aria-expanded="false" aria-controls="actions-pop" aria-label="Board actions" title="Board actions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></svg></button>
+    </div>
+    <div id="actions-pop" class="pop" hidden>
+      <button id="rename-btn">Rename</button>
+      <button id="duplicate-board-btn">Duplicate</button>
+      <button id="aspect-btn" role="switch" aria-checked="false" title="Resizing an image keeps its proportions">Keep proportions<span class="tick" aria-hidden="true"></span></button>
+      <hr>
+      <button id="export-pdf-btn">Export PDF</button>
+      <button id="export-board-btn">Export JSON</button>
+      <button id="export-workspace-btn">Export All</button>
+      <button id="open-library-btn">Image library</button>
+      <hr>
+      <button class="danger" id="clear-btn">Clear board</button>
+      <div id="count"></div>
+    </div>
   </div>
-  <div class="tool-group">
-    <button class="danger" id="clear-btn">Clear board</button>
-  </div>
-  <span id="count"></span>
-</div>
+</header>
 
 <div id="stage">
-<!-- BOARDS PANEL: private and shared boards, with pins and folders -->
+<!-- BOARDS LIST: private and shared boards, with pins and folders. It fills Contents, and can sit beside an open board. -->
 <nav id="boards-panel" aria-label="Boards">
-  <div id="boards-head">
-    <h2 id="boards-heading">Boards</h2>
-    <button class="icon-btn" id="add-folder-btn" title="New folder" aria-label="New folder"><svg viewBox="0 0 20 20"><path d="M2.5 15.5v-11h5l2 2h8v9zM10 9v4M8 11h4"/></svg></button>
-    <button class="icon-btn" id="add-board-btn" title="New board" aria-label="New board"><svg viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg></button>
-  </div>
-  <div id="boards-search-wrap"><input type="search" id="boards-search" placeholder="Find a board" aria-label="Find a board" autocomplete="off"></div>
   <div id="boards-list"></div>
-</nav>
-<div id="canvas">
-  <div class="dot-grid"></div>
-  <div id="world"></div>
-  <div id="drop-hover-overlay"></div>
-  <div id="drop-hint">
-    <div class="hint-icon">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="1.5">
-        <rect x="3" y="5" width="18" height="14" rx="2"/>
-        <circle cx="8.5" cy="10.5" r="1.5"/>
-        <path d="M3 16l5-5 4 4 3-3 6 5"/>
-      </svg>
-    </div>
-    <p>drop images · click + images or T+ text to begin</p>
+  <div id="boards-foot">
+    <button id="add-folder-btn">New folder</button>
+    <button id="code-btn" title="Open a shared board with its code">Enter a code</button>
   </div>
+</nav>
+
+<!-- CONTENTS: the board chosen in the list -->
+<main id="preview" class="find-only" aria-label="Chosen board">
+  <div id="preview-pics"><p id="preview-msg"></p><button id="preview-open"></button></div>
+  <div id="preview-works"></div>
+  <div class="preview-foot">
+    <div class="preview-text"><h2 id="preview-name"></h2><p id="preview-sub"></p></div>
+    <div class="preview-btns">
+      <button id="preview-pin" class="icon-only" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-.8 6 3.3 3.5H6.5L9.8 10zM12 13.5V21"/></svg></button>
+      <button id="preview-go" class="line">Open board</button>
+    </div>
+  </div>
+</main>
+
+<div id="page">
+  <div id="canvas">
+    <div id="world"></div>
+    <div id="drop-hover-overlay"></div>
+    <div id="drop-hint"><p>Drop images here, or add images and text below.</p></div>
+  </div>
+  <button id="fit-back-btn" class="over-page" hidden>Back to the images</button>
+  <button id="full-exit-btn" class="over-page icon-only" aria-label="Leave full screen" title="Leave full screen (Esc)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5v4.5H19M14.5 9.5L20 4M9.5 19v-4.5H5M9.5 14.5L4 20"/></svg></button>
 </div>
 
 <section id="image-library" aria-labelledby="library-title" hidden>
   <header class="library-head">
     <div><h2 id="library-title">Image library</h2><p>Gather images from shared boards into a new master board.</p></div>
-    <button id="library-close">Back to board</button>
+    <button id="library-close">Close</button>
   </header>
   <div class="library-filters">
     <label class="library-search">Search images<input id="library-search" type="search" placeholder="Image label or board name" autocomplete="off"></label>
@@ -393,6 +430,35 @@ button.danger:hover { border-color: rgba(255,80,80,0.5); color: #ff6060; }
   </footer>
 </section>
 </div>
+
+<!-- TOOLS -->
+<footer id="toolbar">
+  <div class="step prev"><button id="prev-btn" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button></div>
+  <div class="tools">
+    <button id="upload-btn" class="icon-only" aria-label="Add images" title="Add images"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.2v.1"/></svg></button>
+    <button id="text-btn" class="icon-only" aria-label="Add text" title="Add text"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9.5 19h5"/></svg></button>
+    <button id="bg-btn" class="icon-only" aria-expanded="false" aria-controls="bg-pop" aria-label="Background colour" title="Background colour"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16"/></svg></button>
+    <button id="labels-btn" class="icon-only" aria-pressed="true" aria-label="Captions" title="Show or hide captions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h9"/></svg></button>
+    <span class="rule"></span>
+    <button id="zoom-out-btn" class="icon-only" aria-label="Zoom out" title="Zoom out (ctrl + minus)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+    <button id="zoom-readout" title="Zoom to 100% (ctrl + 0)">100%</button>
+    <button id="zoom-in-btn" class="icon-only" aria-label="Zoom in" title="Zoom in (ctrl + plus)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="zoom-fit-btn" class="icon-only" aria-label="Fit everything on screen" title="Fit everything on screen (ctrl + 1)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <div class="step next"><button id="next-btn" hidden><span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div id="bg-pop" class="pop" hidden>
+    <div id="swatches">
+      <button class="swatch" style="--c:#ffffff" data-color="#ffffff" aria-label="White"></button>
+      <button class="swatch" style="--c:#f5f0e8" data-color="#f5f0e8" aria-label="Cream"></button>
+      <button class="swatch" style="--c:#141414" data-color="#141414" aria-label="Black"></button>
+      <button class="swatch" style="--c:#1a1a2e" data-color="#1a1a2e" aria-label="Night blue"></button>
+      <button class="swatch" style="--c:#0d1f0d" data-color="#0d1f0d" aria-label="Dark green"></button>
+      <button class="swatch" style="--c:#1a0a00" data-color="#1a0a00" aria-label="Dark brown"></button>
+    </div>
+    <input type="color" class="custom-color" id="custom-bg" value="#ffffff" aria-label="Another colour" title="Another colour">
+  </div>
+</footer>
+<div id="toast" role="status"></div>
 
 <dialog id="library-preview" class="library-dialog" aria-labelledby="library-preview-title">
   <div class="library-dialog-head"><h2 id="library-preview-title">Image preview</h2><button id="library-preview-close">Close</button></div>
@@ -475,7 +541,7 @@ let liveMode = false; // true while a shared board is open (see SHARED BOARDS be
 function privateBoards() { return liveMode ? localBoardsBackup || [] : boards; }
 
 function defaultBoard(name = 'Board 1') {
-  return { id: uid(), name, bg: '#141414', panX: 0, panY: 0, items: [] };
+  return { id: uid(), name, bg: '#ffffff', panX: 0, panY: 0, items: [] };
 }
 
 // ── Private board storage ──
@@ -642,13 +708,13 @@ function useWorkspace(state) {
 }
 
 async function refreshFromStore() {
-  const typing = document.activeElement && document.activeElement.isContentEditable;
-  if (!Store.stale || Store.running || listBusy() || drag || resize || typing || document.visibilityState !== 'visible') return;
+  const typing = document.activeElement && (document.activeElement.isContentEditable || world.contains(document.activeElement));
+  if (!Store.stale || Store.running || listBusy() || drag || resize || panDrag || pinch || typing || document.visibilityState !== 'visible') return;
   Store.stale = false;
   try {
     const state = await Store.read();
     if (!state) return;
-    const here = activeBoardId, view = { x: panX, y: panY };
+    const here = activeBoardId, was = { x: panX, y: panY, zoom, fitted };
     const last = useWorkspace(state);
     if (liveMode) { // only the list changes; the shared board stays on screen
       if (!localBoardsBackup.some(b => b.id === localActiveBackup)) localActiveBackup = last;
@@ -656,7 +722,7 @@ async function refreshFromStore() {
     }
     activeBoardId = boards.some(b => b.id === here) ? here : last;
     restoreBoard(boards.find(b => b.id === activeBoardId));
-    if (activeBoardId === here) setPan(view.x, view.y);
+    if (activeBoardId === here) { zoom = was.zoom; setPan(was.x, was.y); fitted = was.fitted; }
     renderTabs();
   } catch(err) { console.error('Could not pick up changes from another tab', err); }
 }
@@ -793,7 +859,7 @@ function applyBoardBg(bg) {
   const hex = toHex(bg) || '#141414';
   canvas.style.background = hex;
   if (customBg.value !== hex) customBg.value = hex;
-  updateDotGrid(hex);
+  updateLight(hex);
   document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.color === hex));
 }
 
@@ -812,11 +878,13 @@ function notifyNodeRemoved(id) {
 
 function captureBoard(boardId) {
   const b = boards.find(b => b.id === boardId);
-  if (!b) return;
+  if (!b || view !== 'board') return; // behind Contents nothing changes
   b.items = serializeNodes();
   b.bg = toHex(canvas.style.background) || '#141414';
-  b.panX = panX;
-  b.panY = panY;
+  // Only the place is stored, not the zoom: what is in the middle now is in the middle again at 100%.
+  const at = (pan, size) => zoom === 1 ? pan : Math.round(size / 2 - (size / 2 - pan) / zoom);
+  b.panX = at(panX, canvas.clientWidth);
+  b.panY = at(panY, canvas.clientHeight);
 }
 
 function restoreBoard(b) {
@@ -826,7 +894,7 @@ function restoreBoard(b) {
   const items = [...(b.items || [])].sort((a,b) => (a.z || 0) - (b.z || 0));
   items.forEach(restoreItem);
 
-  setPan(panOf(b).x, panOf(b).y);
+  zoom = 1; setPan(panOf(b).x, panOf(b).y);
 
   updateCount();
 }
@@ -840,15 +908,14 @@ const boardsPanel = document.getElementById('boards-panel');
 const boardsList = document.getElementById('boards-list');
 const boardsSearch = document.getElementById('boards-search');
 const boardMenu = document.getElementById('board-menu');
-const BOARDS_PREF_KEY = 'constellation_boards_panel';
 const ICONS = {
-  pin: 'M7 3h6l-.8 5.5 2.8 2.7v1.3H5v-1.3l2.8-2.7zM10 12.500v5',
-  more: 'M4.500 10h.01M10 10h.01M15.500 10h.01',
-  chevron: 'M7.500 5l5 5-5 5',
-  plus: 'M10 4.500v11M4.500 10h11',
-  people: 'M7.500 9.500a2.800 2.800 0 1 0 0-5.600 2.800 2.800 0 0 0 0 5.600zM2 16.500c0-3 2.300-4.700 5.500-4.700s5.500 1.700 5.500 4.700M13 4.200a2.700 2.700 0 0 1 0 5.200M15 12.200c1.900.600 3 2.100 3 4.300'
+  pin: 'M9 4h6l-.8 6 3.3 3.5H6.5L9.8 10zM12 13.5V21',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  chevron: 'M9 5l7 7-7 7',
+  plus: 'M12 5v14M5 12h14',
+  flip: 'M12 4v16M9 7l-5 10h5zM15 7l5 10h-5z',
+  trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'
 };
-const narrow = () => window.matchMedia('(max-width: 720px)').matches;
 
 function make(tag, className, text) {
   const el = document.createElement(tag);
@@ -858,8 +925,8 @@ function make(tag, className, text) {
 }
 function icon(name, className) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  svg.setAttribute('viewBox', '0 0 20 20'); svg.setAttribute('aria-hidden', 'true');
-  if (className) svg.setAttribute('class', className);
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', className ? 'i ' + className : 'i');
   path.setAttribute('d', ICONS[name]);
   if (name === 'more') path.setAttribute('stroke-width', '2.6');
   svg.appendChild(path); return svg;
@@ -886,6 +953,11 @@ function entries() {
 function homeOf(entry) { return entry.code ? 'shared' : 'mine'; }
 // 'pinned', a folder id, or the entry's home
 function whereIs(entry) { const r = entry.ref || {}; return r.pinned ? 'pinned' : (r.folderId || homeOf(entry)); }
+// A section as the list shows it: shared boards that are not filed go by date.
+function shownIn(where, all = entries()) {
+  const list = all.filter(e => whereIs(e) === where);
+  return where === 'shared' ? list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)) : list;
+}
 function entriesIn(where) { return entries().filter(e => whereIs(e) === where); }
 
 function setOrder(list) {
@@ -956,18 +1028,18 @@ function moveFolder(id, beforeId = null) {
 
 // ── opening ──
 const rowStatus = new Map(); // entry key → short message shown in its row, e.g. "Opening…"
-function openEntry(key) {
+async function openEntry(key) {
   const entry = entries().find(e => e.key === key); if (!entry) return;
+  if (Live.pushTimers.size) await Live.settled();
   if (entry.code) openShared(entry.code); else openPrivate(entry.board.id);
 }
 function openPrivate(id) {
-  if (!liveMode) { switchBoard(id); return; }
-  localActiveBackup = id;
-  Live.leave();
-  saveToStorage();
+  if (!liveMode) switchBoard(id);
+  else { localActiveBackup = id; Live.leave(); saveToStorage(); }
+  setView('board'); showWhole();
 }
 async function openShared(code) {
-  if (liveMode && Live.code === code) return;
+  if (liveMode && Live.code === code) { setView('board'); return; }
   rowStatus.set('s:' + code, 'Opening…'); renderTabs();
   try { await Live.join(code); }
   catch(err) { console.error(err); alert(friendlyError(err)); }
@@ -984,33 +1056,39 @@ function moreButton(label, focusKey) {
   const more = iconButton('more', label, 'more-btn', focusKey);
   more.setAttribute('aria-haspopup', 'menu'); return more;
 }
-function boardRow(entry, showPlace) {
-  const shared = !!entry.code, here = shared ? liveMode && Live.code === entry.code : !liveMode && entry.board.id === activeBoardId;
+function boardRow(entry, showPlace, picked) {
+  const shared = !!entry.code, here = entry.key === picked;
   const row = make('div', 'board-tab' + (shared ? ' shared' : '') + (here ? ' active' : ''));
   row.dataset.key = entry.key; row.draggable = true;
   if (shared) row.dataset.code = entry.code; else row.dataset.id = entry.board.id;
   const name = nameButton(entry.name, 'board:' + entry.key, here);
-  if (shared) {
-    name.querySelector('.row-name').prepend(icon('people'));
-    const when = entry.updatedAt ? timeAgo(entry.updatedAt) : '';
-    name.appendChild(make('span', 'row-sub', rowStatus.get(entry.key) || [entry.names, when].filter(Boolean).join(' · ') || 'no names yet'));
-    name.title = [entry.name, entry.names, 'Code ' + entry.code].filter(Boolean).join('\n');
-  }
-  row.appendChild(name);
-  const online = shared ? Shared.online(entry.code) : 0;
-  if (online) { const n = make('span', 'row-online', String(online)); n.title = online + ' online now'; row.appendChild(n); }
   const folder = showPlace && entry.ref && folders.find(f => f.id === entry.ref.folderId);
-  if (folder) { const place = make('span', 'board-tab-place', folder.name); place.title = 'In ' + folder.name; row.appendChild(place); }
+  const sub = make('span', 'row-sub'), status = rowStatus.get(entry.key);
+  if (status) sub.textContent = status;
+  else {
+    if (folder) sub.appendChild(make('span', 'board-tab-place', folder.name));
+    if (entry.names && entry.names !== entry.name) sub.appendChild(make('span', 'row-names', entry.names));
+  }
+  if (sub.childNodes.length) name.appendChild(sub);
+  if (shared) name.title = [entry.name, entry.names, 'Code ' + entry.code].filter(Boolean).join('\n');
+  row.appendChild(name);
+  const side = make('span', 'row-side'), online = shared ? Shared.online(entry.code) : 0;
+  if (online) { const n = make('span', 'row-online', String(online)); n.title = online + ' here now'; side.appendChild(n); }
+  if (entry.updatedAt) side.appendChild(make('span', 'row-when', dayName(entry.updatedAt)));
+  const tools = make('span', 'row-tools');
   const pinned = !!(entry.ref && entry.ref.pinned), pin = iconButton('pin', (pinned ? 'Unpin ' : 'Pin ') + entry.name, 'pin-btn', 'pin:' + entry.key);
   pin.setAttribute('aria-pressed', String(pinned));
-  row.append(pin, moreButton('More actions for ' + entry.name, 'more:' + entry.key));
+  tools.append(pin, moreButton('More actions for ' + entry.name, 'more:' + entry.key));
+  row.append(side, tools);
   return row;
 }
 // A shared board can have several pages (each used to be a tab). They are listed under it while it is open.
 function pageRow(page) {
   const row = make('div', 'board-tab page' + (page.id === activeBoardId ? ' active' : ''));
   row.dataset.page = page.id;
-  row.append(nameButton(page.name, 'page:' + page.id, page.id === activeBoardId), moreButton('More actions for page ' + page.name, 'more-page:' + page.id));
+  const tools = make('span', 'row-tools');
+  tools.appendChild(moreButton('More actions for page ' + page.name, 'more-page:' + page.id));
+  row.append(nameButton(page.name, 'page:' + page.id, page.id === activeBoardId), tools);
   return row;
 }
 
@@ -1020,6 +1098,10 @@ function renderTitle() {
   // A lone page is just "the board", unless someone gave it a name of its own.
   const showPage = pageName && pageName !== shared && (boards.length > 1 || !/^Board \d+$/.test(pageName));
   document.getElementById('board-title').textContent = !liveMode ? pageName : [shared || 'Shared board', showPage && pageName].filter(Boolean).join(' / ');
+  const ref = liveMode ? sharedRefs.find(r => r.code === Live.code) : page, folder = ref && folders.find(f => f.id === ref.folderId);
+  document.getElementById('board-sub').replaceChildren(...[folder && make('i', '', folder.name), liveMode && Live.info.names && make('span', '', Live.info.names)].filter(Boolean));
+  document.getElementById('rename-btn').textContent = liveMode ? 'Edit name and people' : 'Rename';
+  renderSteps();
 }
 
 // Changes made by other people must not redraw the list under a drag, a click or an open menu.
@@ -1042,16 +1124,16 @@ function renderTabs() {
   const query = searchKey(boardsSearch.value.trim());
   const matches = e => !query || [e.name, e.names, e.code].some(v => v && searchKey(v).includes(query));
   const all = entries(), groups = [];
-  const inSection = where => all.filter(e => whereIs(e) === where);
+  const inSection = where => shownIn(where, all), picked = view === 'find' ? (pickedEntry() || {}).key : openKey();
   const addRows = (el, rows, showPlace) => rows.forEach(e => {
-    el.appendChild(boardRow(e, showPlace));
+    el.appendChild(boardRow(e, showPlace, picked));
     if (liveMode && e.code === Live.code && boards.length > 1) boards.forEach(page => el.appendChild(pageRow(page)));
   });
   const section = (className, where, name, count, open) => {
     const el = make('section', 'board-group ' + className); el.dataset.where = where;
     const head = make('div', 'board-group-head'), toggle = make('button', 'folder-toggle');
     toggle.dataset.focus = 'folder:' + where; toggle.title = name; toggle.setAttribute('aria-expanded', String(open));
-    toggle.append(icon('chevron', 'chevron'), make('span', 'folder-name', name), make('span', 'folder-count', String(count)));
+    toggle.append(make('span', 'folder-name', name), make('span', 'folder-count', String(count)), icon('chevron', 'chevron'));
     head.appendChild(toggle); el.appendChild(head); groups.push(el);
     return { el, head };
   };
@@ -1059,7 +1141,7 @@ function renderTabs() {
   const pinned = inSection('pinned').filter(matches);
   if (pinned.length) {
     const el = make('section', 'board-group'); el.dataset.where = 'pinned';
-    el.appendChild(make('div', 'board-group-head', 'Pinned'));
+    const head = make('div', 'board-group-head', 'Pinned'); head.prepend(icon('pin', 'pinned-mark')); el.appendChild(head);
     addRows(el, pinned, true); groups.push(el);
   }
   folders.forEach(f => {
@@ -1070,12 +1152,11 @@ function renderTabs() {
     head.appendChild(moreButton('More actions for folder ' + f.name, 'more:' + f.id));
     if (!open) return;
     addRows(el, rows);
-    if (!inside.length) el.appendChild(make('p', 'board-empty', 'Drag boards here.'));
+    if (!inside.length) el.appendChild(make('p', 'board-empty', 'No boards here yet.'));
   });
   [['mine', 'My boards'], ['shared', 'Shared']].forEach(([where, title]) => {
     const inside = inSection(where), rows = inside.filter(matches);
     if (query && !rows.length) return;
-    if (where === 'shared') rows.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     const open = !!query || !closedSections.has(where), { el, head } = section('board-section', where, title, inside.length, open);
     if (where === 'shared') head.appendChild(iconButton('plus', 'New shared board', 'new-shared-btn', 'new-shared'));
     if (!open) return;
@@ -1086,6 +1167,7 @@ function renderTabs() {
   if (query && !groups.length) groups.push(make('p', 'rooms-msg', `No boards match “${boardsSearch.value.trim()}”.`));
   boardsList.replaceChildren(...groups);
   if (focusKey) { const again = [...boardsList.querySelectorAll('[data-focus]')].find(el => el.dataset.focus === focusKey); if (again) again.focus(); }
+  renderPreview();
 }
 
 // ── menu (also the way to organise without a mouse) ──
@@ -1171,12 +1253,14 @@ boardsList.addEventListener('click', e => {
   if (row && row.dataset.page) {
     const page = liveMode && boards.find(b => b.id === row.dataset.page); if (!page) return;
     if (is('more-btn')) { menu(() => pageEntries(page)); return; }
-    switchBoard(page.id); if (narrow()) setBoardsOpen(false);
+    switchBoard(page.id); if (overlay()) setBoardsOpen(false);
   } else if (row) {
     const entry = entries().find(x => x.key === row.dataset.key); if (!entry) return;
     if (is('pin-btn')) togglePin(entry.key);
     else if (is('more-btn')) menu(() => boardEntries(entry));
-    else { openEntry(entry.key); if (narrow()) setBoardsOpen(false); }
+    // In Contents the first click shows the board, the second opens it.
+    else if (view === 'find' && !phone() && entry.key !== pickedEntry().key) { pickedKey = entry.key; renderTabs(); }
+    else { openEntry(entry.key); if (overlay()) setBoardsOpen(false); }
   } else if (is('new-shared-btn')) openRoomForm('new');
   else if (is('more-btn')) menu(() => folderEntries(folders.find(f => f.id === group.dataset.where)));
   else if (is('folder-toggle') && !boardsSearch.value.trim()) {
@@ -1185,10 +1269,6 @@ boardsList.addEventListener('click', e => {
     if (!closedSections.delete(where)) closedSections.add(where);
     renderTabs(); saveToStorage();
   }
-});
-boardsList.addEventListener('dblclick', e => {
-  const name = e.target.closest('.board-tab-name'), row = name && name.closest('.board-tab');
-  if (row && row.dataset.id) openRenameModal(row.dataset.id);
 });
 boardsSearch.addEventListener('input', renderTabs);
 boardsSearch.addEventListener('keydown', e => { if (e.key === 'Escape' && boardsSearch.value) { e.preventDefault(); boardsSearch.value = ''; renderTabs(); } });
@@ -1251,23 +1331,204 @@ function finishDrag() {
 }
 boardsList.addEventListener('dragend', finishDrag);
 
-// ── show / hide ──
-function setBoardsOpen(open, remember) {
-  boardsPanel.classList.toggle('on', open);
-  const btn = document.getElementById('boards-btn');
-  btn.classList.toggle('active', open); btn.setAttribute('aria-expanded', String(open));
-  if (!open) closeBoardMenu();
-  if (open) Shared.watch(); else Shared.unwatch();
-  if (remember && !narrow()) try { localStorage.setItem(BOARDS_PREF_KEY, open ? 'open' : 'closed'); } catch(e) {}
-}
-function boardsPref() { try { return !narrow() && localStorage.getItem(BOARDS_PREF_KEY) !== 'closed'; } catch(e) { return !narrow(); } }
-document.getElementById('boards-btn').addEventListener('click', () => {
-  if (Library.open) { Library.setOpen(false); setBoardsOpen(true, true); return; }
-  const open = !boardsPanel.classList.contains('on');
-  setBoardsOpen(open, true);
-});
-document.getElementById('board-title').addEventListener('click', () => { if (liveMode) openRoomForm('edit', Live.code); else if (activeBoardId) openRenameModal(activeBoardId); });
+['board-title', 'rename-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { if (liveMode) openRoomForm('edit', Live.code); else if (activeBoardId) openRenameModal(activeBoardId); }));
 document.getElementById('add-folder-btn').addEventListener('click', () => addFolder());
+document.getElementById('code-btn').addEventListener('click', () => openShareModal());
+
+// ════════════════════════════════════════════════
+// THE TWO VIEWS  (Contents, and an open board)
+// ════════════════════════════════════════════════
+// 'find' is Contents: the list of boards beside a picture of the chosen one. 'board' is an open board.
+// A shared board is only joined while it is open, so going back to Contents always leaves it.
+const SIDE_PREF_KEY = 'constellation_side_list';
+let view = 'find', sideOpen = false, pickedKey = null;
+const phone = () => window.matchMedia('(max-width: 640px)').matches;      // Contents is only the list
+const overlay = () => window.matchMedia('(max-width: 1000px)').matches;   // the list slides over an open board
+
+const openKey = () => liveMode ? 's:' + Live.code : 'b:' + activeBoardId;
+function pickedEntry() {
+  const all = entries(), home = 'b:' + (liveMode ? localActiveBackup : activeBoardId);
+  return all.find(e => e.key === pickedKey) || all.find(e => e.key === home) || all[0];
+}
+function syncPanel() {
+  const show = view === 'find' || sideOpen, btn = document.getElementById('boards-btn');
+  boardsPanel.classList.toggle('on', show);
+  document.body.classList.toggle('side', view === 'board' && sideOpen);
+  btn.setAttribute('aria-expanded', String(sideOpen));
+  if (!show) closeBoardMenu();
+  if (show) Shared.watch(); else Shared.unwatch();
+}
+function setView(next) {
+  if (next !== view) {
+    const byKeyboard = document.activeElement && document.activeElement !== document.body && document.activeElement.matches(':focus-visible');
+    if (next === 'find') { if (activeBoardId && !liveMode) captureBoard(activeBoardId); setFull(false); deselect(); }
+    closePops();
+    view = next; document.body.dataset.view = next;
+    syncPanel(); noteSize(); renderTabs();
+    if (byKeyboard) (next === 'board' ? document.getElementById('contents-btn') : boardsList.querySelector('[aria-current]') || boardsSearch).focus();
+  } else syncPanel();
+}
+async function showContents() {
+  if (view === 'find') return;
+  const key = openKey();
+  if (Live.pushTimers.size) await Live.settled(); // the last edit is still on its way to the others
+  pickedKey = key;
+  setView('find');
+  if (liveMode) Live.leave();
+  boardsList.querySelector('.board-tab.active')?.scrollIntoView({ block: 'nearest' });
+}
+document.getElementById('contents-btn').addEventListener('click', showContents);
+
+// ── the list beside an open board ──
+function setBoardsOpen(open, remember) {
+  sideOpen = open; syncPanel(); fitRoom();
+  if (open && view === 'board') boardsList.querySelector('.board-tab.active')?.scrollIntoView({ block: 'nearest' });
+  if (remember && !overlay()) try { localStorage.setItem(SIDE_PREF_KEY, open ? 'open' : 'closed'); } catch(e) {}
+}
+function sidePref() { try { return !overlay() && localStorage.getItem(SIDE_PREF_KEY) === 'open'; } catch(e) { return false; } }
+document.getElementById('boards-btn').addEventListener('click', () => setBoardsOpen(!sideOpen, true));
+
+// ── full screen: only the board ──
+function setFull(on) { document.body.classList.toggle('full', on); closePops(); fitRoom(); }
+const isFull = () => document.body.classList.contains('full');
+document.getElementById('full-btn').addEventListener('click', () => { setFull(true); });
+document.getElementById('full-exit-btn').addEventListener('click', () => setFull(false));
+
+// ── small pop-ups: board actions and background ──
+const POPS = [['more-btn', 'actions-pop'], ['bg-btn', 'bg-pop']].map(ids => ids.map(id => document.getElementById(id)));
+function closePops(returnFocus) {
+  let closed = false;
+  POPS.forEach(([btn, pop]) => {
+    if (pop.hidden) return;
+    pop.hidden = closed = true; btn.setAttribute('aria-expanded', 'false');
+    if (returnFocus) btn.focus();
+  });
+  return closed;
+}
+POPS.forEach(([btn, pop]) => {
+  btn.addEventListener('click', () => {
+    const open = pop.hidden; closePops(); if (!open) return;
+    pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    if (btn.matches(':focus-visible')) pop.querySelector('button').focus();
+  });
+});
+document.getElementById('actions-pop').addEventListener('click', e => { const btn = e.target.closest('button'); if (btn && btn.id !== 'aspect-btn') closePops(); });
+window.addEventListener('pointerdown', e => {
+  if (!e.target.closest) return;
+  if (!POPS.some(pair => pair.some(el => el.contains(e.target)))) closePops();
+  if (view === 'board' && sideOpen && overlay() && !e.target.closest('#boards-panel,#boards-btn,#board-menu,#modal-overlay,#room-overlay')) setBoardsOpen(false);
+}, true);
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || Library.open || document.querySelector('dialog[open],#modal-overlay.open,#share-overlay.open,#room-overlay.open')) return;
+  if (closePops(true)) return;
+  if (view !== 'board') return;
+  const a = document.activeElement;
+  if (a && world.contains(a)) { a.blur(); return; }
+  if (sideOpen && overlay()) setBoardsOpen(false);
+  else if (isFull()) setFull(false);
+  else deselect();
+});
+
+let toastTimer = null;
+function toast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message; el.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
+}
+
+// ── previous and next: the neighbours in the same folder; inside a shared board with pages, its pages come first ──
+let steps = [null, null];
+function renderSteps() {
+  const all = entries(), here = all.find(e => e.key === openKey());
+  const line = !here ? [] : shownIn(whereIs(here), all).flatMap(e => e === here && liveMode && boards.length > 1
+    ? boards.map(p => ({ name: p.name, here: p.id === activeBoardId, go: () => switchBoard(p.id) }))
+    : [{ name: e.name, here: e === here, go: () => openEntry(e.key) }]);
+  const at = line.findIndex(s => s.here);
+  steps = [line[at - 1], at < 0 ? null : line[at + 1]];
+  ['prev-btn', 'next-btn'].forEach((id, i) => {
+    const btn = document.getElementById(id), to = steps[i];
+    btn.hidden = !to; if (!to) return;
+    btn.querySelector('span').textContent = to.name;
+    btn.title = (i ? 'Next: ' : 'Previous: ') + to.name; btn.setAttribute('aria-label', btn.title);
+  });
+}
+document.getElementById('prev-btn').addEventListener('click', () => steps[0] && steps[0].go());
+document.getElementById('next-btn').addEventListener('click', () => steps[1] && steps[1].go());
+
+// ── the picture of the chosen board ──
+// Private boards are already here. For a shared board only the small pictures from the image index and their places
+// are read, never the full images, and nobody appears on the board.
+const sharedPreviews = new Map(); // code@updatedAt → { items } | { failed }
+let drawn = null;
+const previewEl = id => document.getElementById('preview-' + id);
+async function loadPreview(code) {
+  Live.init();
+  const room = Live.db.ref('rooms/' + code), read = async path => (await room.child(path).once('value')).val();
+  const [version, pages] = await Promise.all([read('meta/libraryVersion'), read('boards')]);
+  const first = Object.entries(pages || {}).sort((a, b) => (a[1].order || 0) - (b[1].order || 0))[0];
+  if (version !== 1 || !first) return { failed: 'Open the board to see it.' };
+  const index = await read('imageLibrary/' + first[0]) || {};
+  const ids = Object.keys(index).filter(id => index[id] && ImageCatalog.safeSource(index[id].thumbnail)).slice(0, 60);
+  const items = await Promise.all(ids.map(async id => {
+    const at = 'items/' + first[0] + '/' + id + '/', keys = ['x', 'y', 'w', 'h', 'z', 'flipped'];
+    const values = await Promise.all(keys.map(k => read(at + k)));
+    return { type: 'image', src: index[id].thumbnail, label: index[id].label, ...Object.fromEntries(keys.map((k, i) => [k, values[i]])) };
+  }));
+  return { items };
+}
+function previewOf(entry) {
+  if (entry.board) return entry.board;
+  const id = entry.code + '@' + (entry.updatedAt || 0);
+  if (!sharedPreviews.has(id)) {
+    if (!Live.available()) return { failed: 'Shared boards could not load.' };
+    sharedPreviews.set(id, null);
+    loadPreview(entry.code).catch(err => { console.warn('No preview', err); return { failed: 'Open the board to see it.' }; })
+      .then(found => { sharedPreviews.set(id, found); renderPreview(); });
+  }
+  return sharedPreviews.get(id) || { loading: true };
+}
+function renderPreview() {
+  if (view !== 'find' || phone()) return;
+  const entry = pickedEntry(); if (!entry) return;
+  const folder = entry.ref && folders.find(f => f.id === entry.ref.folderId), online = entry.code ? Shared.online(entry.code) : 0;
+  const pinned = !!(entry.ref && entry.ref.pinned), pin = previewEl('pin');
+  previewEl('name').textContent = entry.name;
+  previewEl('sub').replaceChildren(...[folder && make('i', '', folder.name), entry.names && entry.names !== entry.name && make('span', '', entry.names), online && make('span', '', online + ' here now')].filter(Boolean));
+  pin.setAttribute('aria-pressed', String(pinned)); pin.title = pinned ? 'Unpin' : 'Pin to top'; pin.setAttribute('aria-label', pin.title);
+
+  const source = previewOf(entry), key = source.items || source.failed || 'loading';
+  if (drawn && drawn.entry === entry.key && drawn.key === key) return;
+  drawn = { entry: entry.key, key };
+  const plate = previewEl('open'), message = previewEl('msg');
+  const items = (source.items || []).map(normalizeItem).filter(i => i && Number.isFinite(i.x) && Number.isFinite(i.y) && (i.type === 'text' || ImageCatalog.safeSource(i.src)))
+    .map(i => ({ ...i, w: i.w || 200, h: i.h || 40 })).sort((a, b) => (a.z || 0) - (b.z || 0));
+  message.textContent = source.failed || (source.loading ? 'Loading…' : 'Nothing on this board yet.');
+  message.hidden = !!items.length; plate.hidden = !items.length;
+  const left = Math.min(...items.map(i => i.x)), top = Math.min(...items.map(i => i.y));
+  const w = Math.max(1, Math.max(...items.map(i => i.x + i.w)) - left), h = Math.max(1, Math.max(...items.map(i => i.y + i.h)) - top), part = (n, of) => (n / of * 100).toFixed(3) + '%';
+  if (items.length) plate.style.setProperty('--r', w / h);
+  plate.setAttribute('aria-label', 'Open ' + entry.name);
+  plate.replaceChildren(...items.map(i => {
+    const box = make('span', i.type);
+    Object.assign(box.style, { left: part(i.x - left, w), top: part(i.y - top, h), width: part(i.w, w), height: part(i.h, h) });
+    if (i.type === 'text') {
+      box.textContent = new DOMParser().parseFromString(i.html || '', 'text/html').body.textContent;
+      box.style.fontSize = ((parseFloat(i.fontSize) || 16) / w * 100) + 'cqw';
+    } else {
+      const pic = make('img'); pic.alt = ''; pic.decoding = 'async'; pic.src = i.src;
+      if (i.flipped) pic.style.transform = 'scaleX(-1)';
+      box.appendChild(pic);
+    }
+    return box;
+  }));
+  const works = [...new Set(items.filter(i => i.type === 'image').map(i => String(i.label || '').trim()).filter(Boolean))].slice(0, 6), list = make('ul');
+  list.append(...works.map(name => make('li', '', name)));
+  previewEl('works').replaceChildren(...(works.length ? [make('h3', '', 'On this board'), list] : []));
+}
+['open', 'go'].forEach(id => previewEl(id).addEventListener('click', () => { const entry = pickedEntry(); if (entry) openEntry(entry.key); }));
+previewEl('pin').addEventListener('click', () => { const entry = pickedEntry(); if (entry) togglePin(entry.key); });
+window.matchMedia('(max-width: 640px)').addEventListener('change', () => { drawn = null; renderPreview(); });
+
 
 function switchBoard(id) {
   if (id === activeBoardId) return;
@@ -1297,6 +1558,7 @@ function addBoard(folderId) {
   boards.push(b);
   activeBoardId = b.id;
   restoreBoard(b);
+  setView('board'); showWhole();
   renderTabs();
   saveToStorage();
 }
@@ -1328,7 +1590,7 @@ function duplicateBoard() {
   const list = entries(), after = list[list.findIndex(e => e.key === 'b:' + src.id) + 1];
   boards.push(copy);
   activeBoardId = copy.id;
-  restoreBoard(copy);
+  restoreBoard(copy); showWhole();
   moveEntry('b:' + copy.id, copy.folderId || 'mine', after ? after.key : null);
 }
 
@@ -1385,7 +1647,10 @@ async function addImportedBoards(added) {
   boards.push(...added);
   activeBoardId = added[added.length - 1].id;
   restoreBoard(added[added.length - 1]);
+  if (view === 'board') showWhole();
+  pickedKey = 'b:' + activeBoardId;
   renderTabs(); saveToStorage();
+  boardsList.querySelector('.board-tab.active')?.scrollIntoView({ block: 'nearest' });
 }
 
 // Export current board as JSON
@@ -1421,7 +1686,7 @@ document.getElementById('export-pdf-btn').addEventListener('click', async () => 
   captureBoard(activeBoardId);
   const b = boards.find(b => b.id === activeBoardId);
   const btn = document.getElementById('export-pdf-btn');
-  btn.textContent = 'Generating…';
+  toast('Making the PDF…');
   btn.disabled = true;
 
   const padding = 60;
@@ -1438,7 +1703,7 @@ document.getElementById('export-pdf-btn').addEventListener('click', async () => 
   stage.id = 'pdf-stage';
   stage.style.width = cropW + 'px'; stage.style.height = cropH + 'px';
   stage.style.background = canvas.style.background || '#141414';
-  stage.className = canvas.classList.contains('labels-on') ? 'labels-on' : '';
+  stage.className = ['labels-on', 'light-bg'].filter(c => canvas.classList.contains(c)).join(' ');
   [...nodes].sort((a, b) => (parseInt(a.style.zIndex)||0) - (parseInt(b.style.zIndex)||0)).forEach(n => {
     const c = n.cloneNode(true);
     c.classList.remove('selected');
@@ -1462,12 +1727,12 @@ document.getElementById('export-pdf-btn').addEventListener('click', async () => 
     const pdf = new jsPDF({ orientation, unit: 'pt', format: [cropW, cropH] });
     pdf.addImage(cvs.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, cropW, cropH);
     pdf.save((b?.name || 'board').replace(/\s+/g, '-') + '.pdf');
+    toast('PDF saved');
   } catch(err) {
     console.error('PDF export failed:', err);
     alert('PDF export failed. Please try again.');
   } finally {
     stage.remove();
-    btn.textContent = 'Export PDF';
     btn.disabled = false;
   }
 });
@@ -1497,6 +1762,7 @@ document.getElementById('import-input').addEventListener('change', e => {
 
 document.getElementById('add-board-btn').addEventListener('click', () => addBoard());
 document.getElementById('duplicate-board-btn').addEventListener('click', duplicateBoard);
+document.getElementById('open-library-btn').addEventListener('click', () => Library.setOpen(true));
 
 // ════════════════════════════════════════════════
 // CANVAS ENGINE
@@ -1516,21 +1782,27 @@ const customBg = document.getElementById('custom-bg');
 let nodes = [], selected = null, drag = null, resize = null;
 let lockAspect = false, showLabels = true;
 let spaceDown = false, panDrag = null;
+let fitted = false;      // the view shows the whole board, and keeps doing so when the window changes
+let fitPending = false;  // a shared board is still arriving
 
 // ── VIEWPORT: PAN + ZOOM ──────────────────
 // The board is infinite. The view is a translate+scale transform on #world; (panX, panY) is where
 // world origin sits on screen, in pixels. Pan and zoom are per screen only (never shared in a room).
-const ZOOM_MIN = 0.1, ZOOM_MAX = 3, GRID = 28;
+const ZOOM_MIN = 0.1, ZOOM_MAX = 3;
 let zoom = 1, panX = 0, panY = 0;
 const zoomReadout = document.getElementById('zoom-readout');
-const dotGrid = canvas.querySelector('.dot-grid');
 
+let shownZoom = 0;
 function applyView() {
   world.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
-  const g = GRID * zoom;
-  dotGrid.style.backgroundSize = `${g}px ${g}px`;
-  dotGrid.style.backgroundPosition = `${panX}px ${panY}px`;
-  zoomReadout.textContent = Math.round(zoom * 100) + '%';
+  if (shownZoom !== zoom) {
+    shownZoom = zoom;
+    world.style.setProperty('--inv', 1 / zoom);                                          // handles and bars keep their size
+    world.style.setProperty('--cap', (zoom >= 1 ? 14 : Math.min(14 / zoom, 20)) + 'px'); // captions stay readable from afar
+    zoomReadout.textContent = Math.round(zoom * 100) + '%';
+  }
+  fitted = false;
+  viewMoved();
 }
 function setPan(x, y) { panX = x; panY = y; applyView(); }
 function panBy(dx, dy) { setPan(panX + dx, panY + dy); }
@@ -1569,22 +1841,41 @@ function contentBounds() {
 function zoomToFit() {
   if (!nodes.length) { setZoom(1); return; }
   const { minX, minY, maxX, maxY: bottom } = contentBounds();
-  const maxY = bottom + 30; // room for the caption under the lowest image
+  const maxY = bottom + (showLabels ? 45 : 0); // room for the caption under the lowest image
   const pad = 60;
   const z = Math.min(canvas.clientWidth / (maxX - minX + pad * 2), canvas.clientHeight / (maxY - minY + pad * 2));
   zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.min(1.5, z)));
   setPan(canvas.clientWidth / 2 - ((minX + maxX) / 2) * zoom, canvas.clientHeight / 2 - ((minY + maxY) / 2) * zoom);
+  fitted = true;
 }
+// Opening a board shows all of it. An empty one starts at 100%.
+function showWhole() { if (nodes.length) zoomToFit(); else { zoom = 1; setPan(0, 0); } }
+// The items of a shared board arrive after it opens: fit once they are in, unless someone has already moved the view.
+let fitFrame = 0;
+function fitArrivals() {
+  if (!fitPending || fitFrame) return;
+  fitFrame = requestAnimationFrame(() => { fitFrame = 0; if (fitPending && nodes.length) zoomToFit(); });
+  setTimeout(() => { fitPending = false; }, 1500);
+}
+// When the board gets more or less room (the list, full screen, a turned iPad), a fitted view fits again; otherwise its middle stays put.
+let room = { w: 0, h: 0 };
+function noteSize() { room = { w: canvas.clientWidth, h: canvas.clientHeight }; }
+function fitRoom() {
+  const was = room; noteSize();
+  if (view !== 'board' || !room.w || (was.w === room.w && was.h === room.h)) return;
+  if (fitted) zoomToFit(); else setPan(panX + (room.w - was.w) / 2, panY + (room.h - was.h) / 2);
+}
+new ResizeObserver(fitRoom).observe(canvas);
 
 document.getElementById('zoom-in-btn').addEventListener('click', () => setZoom(zoom * 1.2));
 document.getElementById('zoom-out-btn').addEventListener('click', () => setZoom(zoom / 1.2));
-document.getElementById('zoom-fit-btn').addEventListener('click', zoomToFit);
+document.getElementById('zoom-fit-btn').addEventListener('click', () => zoomToFit());
 zoomReadout.addEventListener('click', () => setZoom(1));
 
 // Scroll wheel / two-finger scroll pans the board in any direction.
 // ctrl/cmd + wheel, or a trackpad pinch (reported as ctrl+wheel), zooms around the cursor.
 canvas.addEventListener('wheel', e => {
-  e.preventDefault();
+  e.preventDefault(); fitPending = false;
   if (e.ctrlKey || e.metaKey) {
     const factor = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0025));
     setZoom(zoom * Math.min(1.3, Math.max(0.77, factor)), e.clientX, e.clientY);
@@ -1598,13 +1889,14 @@ canvas.addEventListener('wheel', e => {
 
 // Safari does not report a trackpad pinch as ctrl+wheel; it sends gesture events and
 // otherwise zooms the whole page (which can only magnify, never shrink). Handle it here.
+// An iPad sends these for fingers too, but those are already handled as pointers.
 let gestureStartZoom = 1;
 canvas.addEventListener('gesturestart', e => { e.preventDefault(); gestureStartZoom = zoom; });
-canvas.addEventListener('gesturechange', e => { e.preventDefault(); setZoom(gestureStartZoom * e.scale, e.clientX, e.clientY); });
+canvas.addEventListener('gesturechange', e => { e.preventDefault(); if (!touches.size) setZoom(gestureStartZoom * e.scale, e.clientX, e.clientY); });
 canvas.addEventListener('gestureend', e => e.preventDefault());
 
 window.addEventListener('keydown', e => {
-  if (Library.open || document.querySelector('.library-dialog[open]')) return;
+  if (view !== 'board' || Library.open || document.querySelector('.library-dialog[open]')) return;
   if (!(e.ctrlKey || e.metaKey)) return;
   const a = document.activeElement;
   if (a && (a.isContentEditable || a.tagName === 'INPUT' || a.tagName === 'SELECT')) return;
@@ -1615,25 +1907,26 @@ window.addEventListener('keydown', e => {
   else if (k === '1' || c === 'Digit1') { e.preventDefault(); zoomToFit(); }
 });
 
-aspectBtn.addEventListener('click', () => { lockAspect = !lockAspect; aspectBtn.classList.toggle('active', lockAspect); });
-labelsBtn.classList.add('active'); canvas.classList.add('labels-on');
+aspectBtn.addEventListener('click', () => { lockAspect = !lockAspect; aspectBtn.setAttribute('aria-checked', String(lockAspect)); });
+canvas.classList.add('labels-on');
 labelsBtn.addEventListener('click', () => {
   showLabels = !showLabels;
-  labelsBtn.classList.toggle('active', showLabels);
+  labelsBtn.setAttribute('aria-pressed', String(showLabels));
   canvas.classList.toggle('labels-on', showLabels);
+  rest();
 });
 
 document.getElementById('swatches').addEventListener('click', e => {
   const sw = e.target.closest('.swatch'); if (!sw) return;
   document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
   sw.classList.add('active'); canvas.style.background = sw.dataset.color;
-  customBg.value = sw.dataset.color; updateDotGrid(sw.dataset.color);
+  customBg.value = sw.dataset.color; updateLight(sw.dataset.color);
   setBoardBg(sw.dataset.color);
 });
 customBg.addEventListener('input', () => {
   canvas.style.background = customBg.value;
   document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
-  updateDotGrid(customBg.value);
+  updateLight(customBg.value);
   setBoardBg(customBg.value);
 });
 function setBoardBg(color) {
@@ -1643,13 +1936,9 @@ function setBoardBg(color) {
   if (liveMode) Live.setBg(activeBoardId, color); else saveToStorage();
 }
 
-function updateDotGrid(hex) {
+function updateLight(hex) {
   const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
-  const light=(r*299+g*587+b*114)/1000>128;
-  canvas.classList.toggle('light-bg', light);
-  dotGrid.style.backgroundImage = light
-    ? 'radial-gradient(circle,rgba(0,0,0,0.12) 1px,transparent 1px)'
-    : 'radial-gradient(circle,rgba(255,255,255,0.1) 1px,transparent 1px)';
+  canvas.classList.toggle('light-bg', (r*299+g*587+b*114)/1000>128);
 }
 
 function updateCount() {
@@ -1658,14 +1947,21 @@ function updateCount() {
   const parts = [];
   if (imgs) parts.push(`${imgs} image${imgs>1?'s':''}`);
   if (txts) parts.push(`${txts} text${txts>1?' boxes':' box'}`);
-  countEl.textContent = parts.join(' · ');
+  countEl.textContent = parts.join(', ');
   dropHint.style.opacity = nodes.length===0 ? '1' : '0';
 }
 
+function deselect() {
+  if (!selected) return;
+  selected.classList.remove('selected'); selected = null;
+}
 function selectNode(el) {
-  if (selected && selected !== el) selected.classList.remove('selected');
+  if (selected !== el) deselect();
   selected = el; el.classList.add('selected');
+  const cap = el.querySelector('.cap-inp');
+  if (cap && cap !== document.activeElement) cap.value = el.querySelector('.img-label').textContent;
   bringToFront(el);
+  rest();
 }
 
 // Browsers cap z-index at 2^31-1. Boards made when it was a timestamp have many items stuck at that
@@ -1686,27 +1982,13 @@ function bringToFront(el) {
   if (liveMode) changed.forEach(n => Live.pushItem(n));
 }
 
-// Deselect on canvas/world background click
-canvas.addEventListener('mousedown', e => {
-  const t = e.target;
-  // Middle-click or space+drag: start panning
-  const onBackground = !t.closest('.canvas-node');
-  if (onBackground && selected) { selected.classList.remove('selected'); selected = null; }
-  // Middle button, space+drag, or dragging empty background: pan
-  if (e.button === 1 || (e.button === 0 && (spaceDown || onBackground))) {
-    e.preventDefault();
-    panDrag = { startX: e.clientX - panX, startY: e.clientY - panY };
-    canvas.classList.add('panning');
-  }
-});
-
-// Someone working the boards panel by keyboard: Space presses its buttons, Delete is not meant for the canvas.
-function inBoardsPanel(el) { return !!(el.closest && el.closest('#boards-panel, #board-menu, #boards-btn, #board-title') && el.matches(':focus-visible')); }
+// Someone working the interface by keyboard: Space presses its buttons, Delete is not meant for the board.
+function onControl(el) { return !!(el.closest && el.closest('button, select, a, summary') && el.matches(':focus-visible')); }
 
 // Space key for pan mode
 window.addEventListener('keydown', e => {
-  if (Library.open || document.querySelector('.library-dialog[open]')) return;
-  if (inBoardsPanel(e.target)) return;
+  if (view !== 'board' || Library.open || document.querySelector('.library-dialog[open]')) return;
+  if (onControl(e.target)) return;
   if (e.code === 'Space' && !e.target.isContentEditable && e.target.tagName !== 'INPUT' && e.target.tagName !== 'SELECT') {
     spaceDown = true;
     canvas.classList.add('pan-ready');
@@ -1720,35 +2002,75 @@ window.addEventListener('keyup', e => {
   }
 });
 
-function attachDragResize(el, isText) {
-  ['tl','tr','bl','br'].forEach(cls => {
-    el.querySelector('.resize-handle.'+cls).addEventListener('mousedown', e => {
-      e.stopPropagation(); e.preventDefault(); selectNode(el);
-      const sr = el.querySelector('.size-readout');
-      resize = { el, cls, startX:e.clientX, startY:e.clientY, startW:el.offsetWidth, startH:el.offsetHeight, startL:el.offsetLeft, startT:el.offsetTop, ar:el._ar||null, sizeReadout:sr, isText };
-    });
-  });
-  el.addEventListener('mousedown', e => {
-    if (e.target.classList.contains('resize-handle')) return;
-    if (e.target.closest('.action-bar,.text-format-bar')) return;
-    if (e.target.classList.contains('text-content') || e.target.closest('.text-content')) return;
-    e.preventDefault(); selectNode(el);
-    const w = toWorld(e.clientX, e.clientY);
-    drag = { el, offX: w.x - el.offsetLeft, offY: w.y - el.offsetTop };
-  });
+// ── MOUSE, PEN AND FINGERS ────────────────
+// One finger (or the mouse) drags an item, resizes it, or moves the board when it starts on the background.
+// Two fingers always move and zoom the board, wherever they land; a drag that was under way is undone.
+const touches = new Map();
+let pinch = null, press = null;
+const controls = el => el.closest('.action-bar,.text-format-bar');
+const typingIn = el => { const c = el.closest('.text-content,.img-label'); return !!c && c.contentEditable === 'true' && c === document.activeElement; };
+
+function startPinch() {
+  if (drag && press.moved) { drag.el.style.left = drag.fromX + 'px'; drag.el.style.top = drag.fromY + 'px'; }
+  if (resize && press.moved) {
+    const s = resize.el.style; s.left = resize.startL + 'px'; s.top = resize.startT + 'px'; s.width = resize.startW + 'px';
+    if (!resize.isText) s.height = resize.startH + 'px';
+  }
+  drag = resize = panDrag = press = null;
+  const [a, b] = [...touches.values()], mid = toWorld((a.x + b.x) / 2, (a.y + b.y) / 2);
+  pinch = { dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)), zoom, mid };
+}
+function movePinch() {
+  const [a, b] = [...touches.values()], r = canvas.getBoundingClientRect();
+  zoom = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y) / pinch.dist));
+  setPan((a.x + b.x) / 2 - r.left - pinch.mid.x * zoom, (a.y + b.y) / 2 - r.top - pinch.mid.y * zoom);
+}
+function startPan(id, x, y) {
+  panDrag = { id, startX: x - panX, startY: y - panY };
+  canvas.classList.add('panning');
 }
 
-window.addEventListener('mousemove', e => {
-  if (panDrag) {
-    setPan(e.clientX - panDrag.startX, e.clientY - panDrag.startY);
-    return;
+canvas.addEventListener('pointerdown', e => {
+  fitPending = false;
+  if (e.pointerType === 'touch') {
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.size === 2) startPinch();
+    if (touches.size > 1) return;
   }
+  press = null;
+  if (controls(e.target) || typingIn(e.target)) return;
+  const active = document.activeElement;
+  if (active && active !== document.body) active.blur();
+  const el = e.target.closest('.canvas-node'), handle = e.target.closest('.resize-handle');
+  if (!el) deselect();
+  if (e.button === 1 || (e.button === 0 && (spaceDown || !el))) { startPan(e.pointerId, e.clientX, e.clientY); return; }
+  if (e.button !== 0) return;
+  press = { id: e.pointerId, x: e.clientX, y: e.clientY, slop: e.pointerType === 'touch' ? 8 : 3, moved: false, touch: e.pointerType === 'touch', wasSelected: selected === el };
+  selectNode(el);
+  if (handle) {
+    resize = { el, cls: ['tl','tr','bl','br'].find(c => handle.classList.contains(c)), startX: e.clientX, startY: e.clientY, startW: el.offsetWidth, startH: el.offsetHeight, startL: el.offsetLeft, startT: el.offsetTop,
+      ar: el._ar || null, sizeReadout: el.querySelector('.size-readout'), isText: el.classList.contains('text-node') };
+  } else {
+    const w = toWorld(e.clientX, e.clientY);
+    drag = { el, offX: w.x - el.offsetLeft, offY: w.y - el.offsetTop, fromX: el.offsetLeft, fromY: el.offsetTop };
+  }
+});
+// The browser's own drag, text selection and middle-click scrolling stay out of the way, except where someone is typing.
+canvas.addEventListener('mousedown', e => { if (!controls(e.target) && !typingIn(e.target)) e.preventDefault(); });
+canvas.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+
+window.addEventListener('pointermove', e => {
+  if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch) { if (touches.size >= 2) movePinch(); return; }
+  if (panDrag) { if (panDrag.id === e.pointerId) setPan(e.clientX - panDrag.startX, e.clientY - panDrag.startY); return; }
+  if (!press || press.id !== e.pointerId || !(drag || resize)) return;
+  if (!press.moved && Math.hypot(e.clientX - press.x, e.clientY - press.y) < press.slop) return;
+  press.moved = true;
+  world.classList.add('moving'); world.classList.toggle('sizing', !!resize);
   if (drag) {
     const w = toWorld(e.clientX, e.clientY);
-    const x = w.x - drag.offX;
-    const y = w.y - drag.offY;
-    drag.el.style.left = x + 'px';
-    drag.el.style.top  = y + 'px';
+    drag.el.style.left = (w.x - drag.offX) + 'px';
+    drag.el.style.top  = (w.y - drag.offY) + 'px';
   }
   if (resize) {
     const {el,cls,startX,startY,startW,startH,startL,startT,ar,sizeReadout,isText}=resize;
@@ -1764,20 +2086,88 @@ window.addEventListener('mousemove', e => {
     if(sizeReadout) sizeReadout.textContent=`${Math.round(w)} × ${Math.round(el.offsetHeight)}`;
   }
 });
-window.addEventListener('mouseup', () => {
-  if (panDrag) { panDrag = null; canvas.classList.remove('panning'); }
-  const moved = drag ? drag.el : (resize ? resize.el : null);
-  drag=null; resize=null;
-  if (moved) notifyNodeChanged(moved);
-  if (activeBoardId && !liveMode) { captureBoard(activeBoardId); saveToStorage(); }
+function endPointer(e) {
+  touches.delete(e.pointerId);
+  if (pinch) {
+    if (touches.size > 1) return;
+    pinch = null;
+    const [left] = [...touches]; // the finger still down keeps moving the board
+    if (left) { startPan(left[0], left[1].x, left[1].y); return; }
+  }
+  if (panDrag && panDrag.id === e.pointerId) { panDrag = null; canvas.classList.remove('panning'); }
+  const changed = press && press.id === e.pointerId && press.moved ? (drag || resize || {}).el : null;
+  if (!press || press.id === e.pointerId) { drag = null; resize = null; }
+  if (view !== 'board') return;
+  rest();
+  if (changed && nodes.includes(changed)) notifyNodeChanged(changed);
+  if (activeBoardId && !liveMode) saveToStorage();
+}
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
+
+// A click on a text box types in it; with a finger, the first tap only selects it.
+canvas.addEventListener('click', e => {
+  const content = e.target.closest('.text-content');
+  if (!content || !press || press.moved || (press.touch && !press.wasSelected) || content === document.activeElement) return;
+  content.focus();
+  const spot = document.caretPositionFromPoint ? document.caretPositionFromPoint(e.clientX, e.clientY) : null;
+  const range = spot ? document.createRange() : document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;
+  if (spot) range.setStart(spot.offsetNode, spot.offset);
+  if (range && content.contains(range.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(range); }
 });
 
-// Prevent default middle-click scroll behavior
-canvas.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+// ── THE BAR OF THE CHOSEN ITEM ────────────
+// It goes to the nearest place that covers no caption, text or other image, once everything is still.
+let restTimer = null;
+function viewMoved() {
+  if (view !== 'board') return;
+  world.classList.add('moving');
+  clearTimeout(restTimer); restTimer = setTimeout(rest, 110);
+}
+function rest() {
+  clearTimeout(restTimer);
+  if (panDrag || pinch || (press && press.moved && (drag || resize))) { restTimer = setTimeout(rest, 110); return; }
+  world.classList.remove('moving', 'sizing');
+  const v = viewRect();
+  document.getElementById('fit-back-btn').hidden = !nodes.length || nodes.some(n => n.offsetLeft < v.x + v.w && n.offsetLeft + n.offsetWidth > v.x && n.offsetTop < v.y + v.h && n.offsetTop + n.offsetHeight > v.y);
+  if (selected) placeBar(selected);
+}
+function placeBar(el) {
+  const bar = el.querySelector('.action-bar,.text-format-bar'), vw = canvas.clientWidth, vh = canvas.clientHeight, hit = [];
+  const onScreen = (l, t, w, h) => [l * zoom + panX, t * zoom + panY, w * zoom, h * zoom];
+  const mine = onScreen(el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight);
+  el.classList.toggle('tight', Math.min(mine[2], mine[3]) < 64);
+  const away = mine[0] > vw || mine[1] > vh || mine[0] + mine[2] < 0 || mine[1] + mine[3] < 0;
+  bar.classList.toggle('bar-away', away); if (away) return;
+  const bw = bar.offsetWidth, bh = bar.offsetHeight;
+  nodes.forEach(n => {
+    const me = n === el, isText = n.classList.contains('text-node'), box = me ? mine : onScreen(n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight);
+    if (box[0] > vw || box[1] > vh || box[0] + box[2] < 0 || box[1] + box[3] < 0) return;
+    hit.push([...box, isText ? (me ? 40 : 12) : 0, me]);
+    const label = !isText && showLabels && n.querySelector('.img-label');
+    if (label && label.textContent) hit.push([box[0], box[1] + box[3], box[2], label.offsetHeight * zoom, me ? 20 : 12]);
+    if (me) hit.push([box[0] + box[2] - 24, box[1] + box[3] - 24, 48, 48, 40]);
+  });
+  if (isFull()) hit.push([vw - 72, 0, 72, 72, 40]);
+  const cost = (x, y) => {
+    let v = Math.hypot(Math.max(mine[0] - x - bw, x - mine[0] - mine[2], 0), Math.max(mine[1] - y - bh, y - mine[1] - mine[3], 0)) + Math.abs(x - mine[0]) * 0.08;
+    for (const [a, b, w, h, k, own] of hit) {
+      const ox = Math.min(x + bw + 6, a + w) - Math.max(x - 6, a), oy = Math.min(y + bh + 6, b + h) - Math.max(y - 6, b);
+      if (ox > 0 && oy > 0) v += k ? k * (400 + ox * oy / 4) : own ? 140 + ox * oy * 0.014 : 60 + ox * oy * 0.008;
+    }
+    return v;
+  };
+  let best = [Infinity, 0, 0];
+  const tryAt = (x, y) => { x = Math.max(8, Math.min(vw - bw - 8, x)); y = Math.max(8, Math.min(vh - bh - 8, y)); const v = cost(x, y); if (v < best[0]) best = [v, x, y]; };
+  tryAt(mine[0], mine[1] - bh - 10);
+  for (let x = 8; x <= vw - bw - 8; x += 16) for (let y = 8; y <= vh - bh - 8; y += 12) tryAt(x, y);
+  bar.style.left = (best[1] - mine[0]) / zoom + 'px'; bar.style.top = (best[2] - mine[1]) / zoom + 'px';
+}
+document.getElementById('fit-back-btn').addEventListener('click', () => zoomToFit());
 
 window.addEventListener('keydown', e => {
-  if (Library.open || document.querySelector('.library-dialog[open]')) return;
-  if (e.code === 'Space' || inBoardsPanel(e.target)) return; // Space is handled above
+  if (view !== 'board' || Library.open || document.querySelector('.library-dialog[open]')) return;
+  if (e.code === 'Space' || onControl(e.target)) return; // Space is handled above
   if ((e.key==='Delete'||e.key==='Backspace') && selected) {
     const a=document.activeElement;
     if (a&&(a.isContentEditable||a.tagName==='INPUT'||a.tagName==='SELECT')) return;
@@ -1801,33 +2191,35 @@ function makeImageNode(src, filename, opts={}) {
   el._ar=H/W;
   const label=opts.label!==undefined?opts.label:(filename?filename.replace(/\.[^.]+$/,''):'image');
   el.innerHTML=`
-    <div class="action-bar">
-      <span class="size-readout">${Math.round(W)} × ${Math.round(H)}</span>
-      <div class="sep"></div><button class="flip-btn">flip</button>
-      <div class="sep"></div><button class="del-btn">remove</button>
-    </div>
     <div class="img-inner">
-      <div class="img-frame"><img draggable="false"></div>
+      <div class="img-frame"><img draggable="false" alt=""></div><span class="size-readout"></span>
       <div class="resize-handle tl"></div><div class="resize-handle tr"></div>
       <div class="resize-handle bl"></div><div class="resize-handle br"></div>
     </div>
-    <div class="img-label" contenteditable="false" spellcheck="false"></div>`;
+    <div class="img-label" contenteditable="false" spellcheck="false"></div>
+    <div class="action-bar">
+      <input type="text" class="cap-inp" placeholder="Add a caption" aria-label="Caption" autocomplete="off">
+      <button class="flip-btn icon-only" aria-label="Flip" title="Flip"></button><button class="del-btn icon-only" aria-label="Remove image" title="Remove"></button>
+    </div>`;
   const img=el.querySelector('img');
   img.src = ImageCatalog.safeSource(src) ? src : '';
   el.querySelector('.img-label').textContent = label;
   img.addEventListener('load',()=>{el._ar=img.naturalHeight/img.naturalWidth;});
   if(opts.flipped) el.querySelector('.img-frame').style.transform='scaleX(-1)';
-  const labelEl=el.querySelector('.img-label');
+  el.querySelector('.flip-btn').append(icon('flip')); el.querySelector('.del-btn').append(icon('trash'));
+  const labelEl=el.querySelector('.img-label'), cap=el.querySelector('.cap-inp');
+  let capTimer=null;
+  cap.addEventListener('input',()=>{labelEl.textContent=cap.value;clearTimeout(capTimer);capTimer=setTimeout(()=>notifyNodeChanged(el),400);});
+  cap.addEventListener('blur',()=>{clearTimeout(capTimer);if(nodes.includes(el))notifyNodeChanged(el);});
+  cap.addEventListener('keydown',e=>{if(e.key==='Enter')cap.blur();});
   labelEl.addEventListener('dblclick',e=>{e.stopPropagation();labelEl.contentEditable='true';labelEl.focus();const r=document.createRange();r.selectNodeContents(labelEl);window.getSelection().removeAllRanges();window.getSelection().addRange(r);});
-  labelEl.addEventListener('blur',()=>{labelEl.contentEditable='false';notifyNodeChanged(el);});
+  labelEl.addEventListener('blur',()=>{labelEl.contentEditable='false';cap.value=labelEl.textContent;notifyNodeChanged(el);});
   labelEl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();labelEl.blur();}});
-  labelEl.addEventListener('mousedown',e=>{if(labelEl.contentEditable==='true')e.stopPropagation();});
-  el.querySelector('.del-btn').addEventListener('mousedown',e=>{e.stopPropagation();const id=el.dataset.id;removeNodeEl(el);notifyNodeRemoved(id);if(!liveMode){captureBoard(activeBoardId);saveToStorage();}});
+  el.querySelector('.del-btn').addEventListener('click',()=>{const id=el.dataset.id;removeNodeEl(el);notifyNodeRemoved(id);if(!liveMode){captureBoard(activeBoardId);saveToStorage();}});
   let flipped=opts.flipped||false;
-  el.querySelector('.flip-btn').addEventListener('mousedown',e=>{e.stopPropagation();flipped=!flipped;el.querySelector('.img-frame').style.transform=flipped?'scaleX(-1)':'';notifyNodeChanged(el);});
-  attachDragResize(el,false);
+  el.querySelector('.flip-btn').addEventListener('click',()=>{flipped=!flipped;el.querySelector('.img-frame').style.transform=flipped?'scaleX(-1)':'';notifyNodeChanged(el);});
   world.appendChild(el);nodes.push(el);
-  if(!opts.silent){ selectNode(el); notifyNodeChanged(el, true); }
+  if(!opts.silent){ fitPending=false; selectNode(el); notifyNodeChanged(el, true); }
   updateCount();
   return el;
 }
@@ -1849,32 +2241,33 @@ function makeTextNode(opts={}) {
   el.style.cssText=`left:${x}px;top:${y}px;width:${W}px;`;
   el.innerHTML=`
     <div class="text-format-bar">
-      <select class="font-family-sel">
+      <select class="font-family-sel" aria-label="Typeface">
         <option value="'DM Sans',sans-serif">Sans</option>
         <option value="'DM Mono',monospace">Mono</option>
         <option value="Georgia,serif">Serif</option>
       </select>
-      <select class="font-size-sel">
+      <select class="font-size-sel" aria-label="Size">
         <option value="12">12</option><option value="14">14</option>
         <option value="16" selected>16</option><option value="20">20</option>
         <option value="24">24</option><option value="32">32</option>
         <option value="48">48</option><option value="64">64</option>
       </select>
       <div class="sep"></div>
-      <button class="fmt-btn bold-btn"><b>B</b></button>
-      <button class="fmt-btn italic-btn"><i>I</i></button>
+      <button class="fmt-btn bold-btn" aria-label="Bold" title="Bold"><b>B</b></button>
+      <button class="fmt-btn italic-btn" aria-label="Italic" title="Italic"><i>I</i></button>
       <div class="sep"></div>
-      <input type="color" class="custom-color text-color-inp" value="#e8e8e8">
-      <input type="color" class="custom-color bg-color-inp" value="#222222">
-      <button class="fmt-btn bg-toggle-btn">bg</button>
+      <input type="color" class="custom-color text-color-inp" value="#e8e8e8" aria-label="Text colour" title="Text colour">
+      <input type="color" class="custom-color bg-color-inp" value="#222222" aria-label="Fill colour" title="Fill colour">
+      <button class="fmt-btn bg-toggle-btn" title="Fill the box with a colour">Fill</button>
       <div class="sep"></div>
-      <button class="del-btn">remove</button>
+      <button class="del-btn icon-only" aria-label="Remove text" title="Remove"></button>
     </div>
     <div class="text-border">
       <div class="text-content" contenteditable="true" spellcheck="true" data-placeholder="Type here…"></div>
       <div class="resize-handle tl"></div><div class="resize-handle tr"></div>
       <div class="resize-handle bl"></div><div class="resize-handle br"></div>
     </div>`;
+  el.querySelector('.del-btn').append(icon('trash'));
   const content=el.querySelector('.text-content');
   const textBorder=el.querySelector('.text-border');
   const fontFamilySel=el.querySelector('.font-family-sel');
@@ -1901,24 +2294,18 @@ function makeTextNode(opts={}) {
   const notify=()=>notifyNodeChanged(el);
   let inputTimer=null;
   fontFamilySel.addEventListener('change',()=>{content.style.fontFamily=fontFamilySel.value;notify();});
-  fontFamilySel.addEventListener('mousedown',e=>e.stopPropagation());
   fontSizeSel.addEventListener('change',()=>{content.style.fontSize=fontSizeSel.value+'px';notify();});
-  fontSizeSel.addEventListener('mousedown',e=>e.stopPropagation());
   boldBtn.addEventListener('mousedown',e=>{e.stopPropagation();e.preventDefault();isBold=!isBold;content.style.fontWeight=isBold?'700':'400';boldBtn.classList.toggle('active',isBold);notify();});
   italicBtn.addEventListener('mousedown',e=>{e.stopPropagation();e.preventDefault();isItalic=!isItalic;content.style.fontStyle=isItalic?'italic':'normal';italicBtn.classList.toggle('active',isItalic);notify();});
   textColorInp.addEventListener('input',()=>{content.style.color=textColorInp.value;notify();});
-  textColorInp.addEventListener('mousedown',e=>e.stopPropagation());
   bgColorInp.addEventListener('input',()=>{if(bgOn){textBorder.style.background=bgColorInp.value;notify();}});
-  bgColorInp.addEventListener('mousedown',e=>e.stopPropagation());
   bgToggleBtn.addEventListener('mousedown',e=>{e.stopPropagation();e.preventDefault();bgOn=!bgOn;textBorder.style.background=bgOn?bgColorInp.value:'transparent';bgToggleBtn.classList.toggle('active',bgOn);notify();});
-  content.addEventListener('mousedown',e=>{e.stopPropagation();selectNode(el);});
-  content.addEventListener('focus',()=>selectNode(el));
+  content.addEventListener('focus',()=>{if(selected!==el)selectNode(el);});
   content.addEventListener('input',()=>{clearTimeout(inputTimer);inputTimer=setTimeout(notify,400);});
   content.addEventListener('blur',()=>{clearTimeout(inputTimer);notify();});
-  el.querySelector('.del-btn').addEventListener('mousedown',e=>{e.stopPropagation();const id=el.dataset.id;removeNodeEl(el);notifyNodeRemoved(id);if(!liveMode){captureBoard(activeBoardId);saveToStorage();}});
-  attachDragResize(el,true);
+  el.querySelector('.del-btn').addEventListener('click',()=>{const id=el.dataset.id;removeNodeEl(el);notifyNodeRemoved(id);if(!liveMode){captureBoard(activeBoardId);saveToStorage();}});
   world.appendChild(el);nodes.push(el);
-  if(!opts.silent){selectNode(el);notifyNodeChanged(el,true);setTimeout(()=>content.focus(),50);}
+  if(!opts.silent){fitPending=false;selectNode(el);notifyNodeChanged(el,true);setTimeout(()=>content.focus(),50);}
   updateCount();
 }
 
@@ -2012,7 +2399,7 @@ let localBoardsBackup = null, localActiveBackup = null;
 const Live = {
   code: null, db: null, clientId: uid(),
   roomRef: null, boardsRef: null, itemsRef: null,
-  online: 0, connected: false, pushTimers: new Map(), panMemo: {},
+  online: 0, connected: false, pushTimers: new Map(), pushing: 0,
   pendingBoardId: null, connCb: null,
   info: { name: '', names: '' }, infoRef: null, infoCb: null, presCb: null, lastTouch: 0,
 
@@ -2027,6 +2414,11 @@ const Live = {
   normalizeCode(str) { return (str || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); },
   now() { return firebase.database.ServerValue.TIMESTAMP; },
   dirRef(code) { return this.db.ref('directory/' + code); },
+
+  // Resolves once every edit made here has been sent (at most a second), so leaving right after typing loses nothing.
+  async settled() {
+    for (let i = 0; i < 25 && (this.pushTimers.size || this.pushing); i++) await new Promise(r => setTimeout(r, 40));
+  },
 
   // ── directory (what the Boards panel lists) ──
   // Best effort on purpose: a database whose rules predate the directory refuses
@@ -2118,6 +2510,7 @@ const Live = {
     this.boardsRef = this.roomRef.child('boards');
     boards = []; activeBoardId = null;
     clearNodes(); updateCount();
+    setView('board');
 
     this.boardsRef.on('value', s => this.onBoards(s));
 
@@ -2163,7 +2556,7 @@ const Live = {
     if (this.infoRef) this.infoRef.off('value', this.infoCb);
     this.pushTimers.forEach(t => clearTimeout(t)); this.pushTimers.clear();
     this.itemsRef = this.boardsRef = this.roomRef = this.connCb = this.infoRef = this.infoCb = this.presCb = null;
-    this.code = null; this.online = 0; this.connected = false; this.panMemo = {};
+    this.code = null; this.online = 0; this.connected = false;
     this.info = { name: '', names: '' }; this.lastTouch = 0;
     liveMode = false;
     if (opts.silent) return; // caller is about to join another room
@@ -2205,15 +2598,13 @@ const Live = {
   },
 
   enterBoard(boardId) {
-    if (activeBoardId) this.panMemo[activeBoardId] = { x: panX, y: panY };
     if (this.itemsRef) this.itemsRef.off();
     this.pushTimers.forEach(t => clearTimeout(t)); this.pushTimers.clear();
     clearNodes(); updateCount();
     activeBoardId = boardId;
     const b = boards.find(x => x.id === boardId);
     if (b) applyBoardBg(b.bg);
-    const pm = this.panMemo[boardId] || { x: 0, y: 0 };
-    setPan(pm.x, pm.y);
+    fitPending = true; showWhole();
 
     this.itemsRef = this.roomRef.child('items/' + boardId);
     this.itemsRef.on('child_added',   s => this.onItem(s.key, s.val()));
@@ -2228,7 +2619,7 @@ const Live = {
     if (!item) return;
     item.id = id;
     const el = nodeById(id);
-    if (!el) { restoreItem(item); Library.fitCreatedBoard(); return; }
+    if (!el) { restoreItem(item); Library.fitCreatedBoard(); fitArrivals(); return; }
     if ((drag && drag.el === el) || (resize && resize.el === el)) return; // we are moving it right now
     const cur = serializeNode(el);
     const GEOM = ['x', 'y', 'w', 'h', 'z'];
@@ -2246,8 +2637,7 @@ const Live = {
       if (item.w !== cur.w) el.style.width = item.w + 'px';
       if (item.type === 'image' && item.h !== cur.h) el.style.height = item.h + 'px';
       if (item.z !== cur.z) el.style.zIndex = item.z || 0;
-      const sr = el.querySelector('.size-readout');
-      if (sr) sr.textContent = `${Math.round(el.offsetWidth)} × ${Math.round(el.offsetHeight)}`;
+      if (selected === el) viewMoved();
     }
   },
 
@@ -2264,6 +2654,7 @@ const Live = {
       if (!nodes.includes(el)) return;
       const item = serializeNode(el);
       if (!item) return;
+      this.pushing++;
       const revision = el._libraryRevision = (el._libraryRevision || 0) + 1;
       try {
         const record = item.type === 'image' ? await ImageCatalog.record(item) : null;
@@ -2281,6 +2672,7 @@ const Live = {
         el._catalogRecordKey = recordKey;
         el._needsFullPush = false;
       } catch(err) { console.error('Could not save room item', err); }
+      finally { this.pushing--; }
     }, 60));
   },
   removeItem(id) {
@@ -2297,7 +2689,7 @@ const Live = {
   // ── board operations ──
   addBoard() {
     const id = uid();
-    this.boardsRef.child(id).set({ name: `Board ${boards.length + 1}`, bg: '#141414', order: Date.now() });
+    this.boardsRef.child(id).set({ name: `Board ${boards.length + 1}`, bg: '#ffffff', order: Date.now() });
     this.enterBoard(id);
     this.touch();
   },
@@ -2358,14 +2750,11 @@ function rememberRoom(code) {
 }
 function recentRooms() { try { return JSON.parse(localStorage.getItem(RECENT_ROOMS_KEY) || '[]'); } catch(e) { return []; } }
 function cleanName(str, max) { return String(str || '').replace(/\s+/g, ' ').trim().slice(0, max); }
-function timeAgo(ts) {
-  if (!ts) return 'new';
-  const sec = Math.max(0, (Date.now() - ts) / 1000);
-  if (sec < 60) return 'just now';
-  const min = sec / 60; if (min < 60) return Math.round(min) + ' min ago';
-  const hr = min / 60; if (hr < 24) return Math.round(hr) + ' h ago';
-  const day = hr / 24; if (day < 7) return Math.round(day) + ' d ago';
-  return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+function dayName(ts) {
+  const day = new Date(ts), now = new Date(), days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(day).setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(days > 300 && { year: 'numeric' }) });
 }
 
 function copyText(text, btn) {
@@ -2374,28 +2763,14 @@ function copyText(text, btn) {
   else prompt('Copy this link:', text);
 }
 
-// ── live bar ──
-const liveBar = document.getElementById('live-bar');
+// ── who is here ──
 const shareBtn = document.getElementById('share-btn');
 function updateLiveUI() {
-  liveBar.classList.toggle('on', liveMode);
-  shareBtn.classList.toggle('live', liveMode);
-  shareBtn.textContent = liveMode ? 'Shared · ' + Live.code : 'Share';
   renderTitle(); renderSoon();
-  if (!liveMode) return;
-  document.getElementById('live-code').textContent = Live.code;
-  document.getElementById('live-title').textContent = Live.info.name || '';
-  const nm = document.getElementById('live-names');
-  nm.textContent = Live.info.names || 'no names yet';
-  nm.classList.toggle('empty', !Live.info.names);
-  document.getElementById('live-link').textContent = Live.shareUrl(Live.code);
   const st = document.getElementById('live-status');
-  if (Live.connected) { st.textContent = Live.online + ' online'; st.classList.remove('offline'); }
-  else { st.textContent = 'reconnecting…'; st.classList.add('offline'); }
+  st.classList.toggle('offline', liveMode && !Live.connected);
+  st.textContent = !liveMode ? '' : !Live.connected ? 'Reconnecting…' : Live.online ? Live.online + ' here' : '';
 }
-document.getElementById('live-copy-btn').addEventListener('click', e => copyText(Live.shareUrl(Live.code), e.target));
-document.getElementById('live-leave-btn').addEventListener('click', () => Live.leave());
-document.getElementById('live-names-btn').addEventListener('click', () => openRoomForm('edit', Live.code));
 
 // ── share modal ──
 const shareOverlay = document.getElementById('share-overlay');
@@ -2426,7 +2801,7 @@ function renderShareModal() {
     <p>The Firebase library did not load. Check the internet connection, or whether the school network blocks <code>gstatic.com</code> and <code>firebaseio.com</code>, then reload the page.</p>
     <div class="modal-btns"><button class="primary" id="share-close">Close</button></div>`;
 
-  const cur = boards.find(b => b.id === activeBoardId);
+  const cur = view === 'board' && boards.find(b => b.id === activeBoardId);
   const recents = recentRooms().filter(r => r.code !== Live.code);
   const recentHtml = recents.length ? `
     <div class="share-section">
@@ -2435,14 +2810,13 @@ function renderShareModal() {
     </div>` : '';
 
   const idleHtml = `
-    <h3>Share a board</h3>
-    <div class="share-section first">
-      <h4>Share “${esc(cur ? cur.name : 'this board')}”</h4>
-      <p>You get a short code and a link. Anyone who opens the link sees the board and can add, move, and edit alongside everyone else, in real time. It stays online for next lesson and is listed under Shared for the whole class.</p>
+    <h3>${cur ? 'Share this board' : 'Open a shared board'}</h3>
+    ${cur ? `<div class="share-section first">
+      <p>You get a short code and a link for “${esc(cur.name)}”. Anyone who opens it can add, move and edit alongside everyone else. It stays online and is listed under Shared for the whole class.</p>
       <button class="primary" id="share-create">Share this board</button>
-    </div>
-    <div class="share-section">
-      <h4>Open a shared board</h4>
+    </div>` : ''}
+    <div class="share-section${cur ? '' : ' first'}">
+      ${cur ? '<h4>Open a shared board</h4>' : '<p>Type the code you were given.</p>'}
       <div class="row"><input type="text" id="share-code" placeholder="CODE" maxlength="12" autocomplete="off"><button class="primary" id="share-join">Open</button></div>
     </div>
     ${recentHtml}
@@ -2452,19 +2826,13 @@ function renderShareModal() {
   const liveHtml = `
     <h3>Shared board</h3>
     <div class="big-code">${esc(Live.code || '')}</div>
-    <p style="text-align:center">Students open this link, or open the board and enter the code under Share.</p>
+    <p style="text-align:center">Others open this link, or choose Enter a code in Contents.</p>
     <div class="share-link" id="share-link-text">${esc(Live.shareUrl(Live.code || ''))}</div>
     <div class="row" style="justify-content:center">
       <button id="share-copy">Copy link</button>
       <button id="share-copy-code">Copy code</button>
     </div>
-    <div class="share-section" style="margin-top:14px">
-      <p>Leaving takes you back to your own boards. This board and everything on it stays online; open it again from the Boards list or with the code.</p>
-      <div class="modal-btns">
-        <button class="danger" id="share-leave">Leave board</button>
-        <button class="primary" id="share-close">Done</button>
-      </div>
-    </div>`;
+    <div class="modal-btns"><button class="primary" id="share-close">Done</button></div>`;
 
   shareModal.innerHTML = !Live.configured() ? setupHtml : (!Live.available() ? noLibHtml : (liveMode ? liveHtml : idleHtml));
 
@@ -2474,7 +2842,6 @@ function renderShareModal() {
   const busy = (btn, on) => { if (!btn) return; btn.disabled = on; btn.textContent = on ? 'Please wait…' : btn.dataset.label; };
 
   if ($('share-close')) $('share-close').addEventListener('click', closeShareModal);
-  if ($('share-leave')) $('share-leave').addEventListener('click', () => { Live.leave(); closeShareModal(); });
   if ($('share-copy')) $('share-copy').addEventListener('click', e => copyText(Live.shareUrl(Live.code), e.target));
   if ($('share-copy-code')) $('share-copy-code').addEventListener('click', e => copyText(Live.code, e.target));
 
@@ -2564,7 +2931,7 @@ roomOverlay.addEventListener('click', e => { if (e.target === roomOverlay) close
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && roomOverlay.classList.contains('open')) closeRoomForm(); });
 
 // ════════════════════════════════════════════════
-// SHARED BOARD LIST  (every shared board, from the directory, while the Boards panel is open)
+// SHARED BOARD LIST  (every shared board, from the directory, while the list is on screen)
 // ════════════════════════════════════════════════
 const Shared = {
   ref: null, cb: null, list: [], presence: new Map(), state: 'idle', error: '',
@@ -2625,7 +2992,7 @@ const Shared = {
   },
 
   message() {
-    if (!Live.configured()) return 'Sharing is not set up yet. Click Share for the one-time setup.';
+    if (!Live.configured()) return 'Sharing is not set up yet. Choose Enter a code for the one-time setup.';
     if (!Live.available()) return 'Shared boards could not load. Check the connection, or whether the network blocks gstatic.com, then reload.';
     if (this.state === 'loading') return 'Loading…';
     if (this.state === 'error') return /permission/i.test(this.error)
@@ -2634,7 +3001,7 @@ const Shared = {
     return this.all().length ? '' : 'No shared boards yet. Start one with +, or open a board and click Share.';
   }
 };
-setInterval(() => { if (Shared.state === 'ok') renderSoon(); }, 60000); // keep "5 min ago" honest
+setInterval(() => { if (Shared.state === 'ok') renderSoon(); }, 600000); // Today becomes Yesterday
 
 // ════════════════════════════════════════════════
 // BOOT
@@ -2642,12 +3009,14 @@ setInterval(() => { if (Shared.state === 'ok') renderSoon(); }, 60000); // keep 
 // Boards load asynchronously; until they are in, the page is inert so nothing can be edited or saved over them.
 const bootParts = ['board-bar', 'toolbar', 'stage'].map(id => document.getElementById(id));
 bootParts.forEach(el => { el.inert = true; });
+const linkCode = (params => params.get('board') || params.get('room'))(new URLSearchParams(location.search));
+if (linkCode) document.body.dataset.view = view = 'board'; // a link goes straight to its board, not through Contents
 const booted = (async function boot() {
   if (typeof Library === 'undefined') throw new Error('image-library.js did not load.');
   const state = await Store.load();
   activeBoardId = useWorkspace(state);
   restoreBoard(boards.find(b => b.id === activeBoardId));
-  setBoardsOpen(boardsPref());
+  setBoardsOpen(sidePref());
   renderTabs();
   updateLiveUI();
   Library.init();
@@ -2656,13 +3025,12 @@ const booted = (async function boot() {
   else saveToStorage(); // the first run after the move to IndexedDB copies the old boards across
 
   // Opened from a share link? Join straight away.
-  const params = new URLSearchParams(location.search), code = params.get('board') || params.get('room');
-  if (!code) return;
-  if (!Live.available()) { openShareModal(); return; }
-  Live.join(code).catch(err => {
+  if (!linkCode) return;
+  if (!Live.available()) { setView('find'); openShareModal(); return; }
+  Live.join(linkCode).catch(err => {
     console.error(err);
     history.replaceState(null, '', location.pathname);
-    openShareModal();
+    setView('find'); openShareModal();
     const e = shareModal.querySelector('#share-error');
     if (e) e.textContent = friendlyError(err);
   });

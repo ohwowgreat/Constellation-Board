@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-// Private and shared boards: storage, text cleaning, layering, bounds, pins and folders, opening and sharing.
+// Private and shared boards: storage, text cleaning, layering, bounds, pins and folders, opening and sharing,
+// Contents, full screen, fingers. Most cases start with a board open and the list beside it; `contents: true` starts in Contents.
 // Run: node tests/boards.spec.cjs   (serves the project itself; set TEST_BASE_URL to test another server,
 // CHROMIUM_PATH if Chromium is not at /usr/bin/chromium, ONLY="part of a name" to run some cases)
 // Each case has its own browser context, so they run side by side.
@@ -23,8 +24,8 @@ const img = (id, x, y, z, more) => ({ id, type: 'image', src: PIXEL, label: id, 
 const board = (id, name, items = [], more) => ({ id, name, bg: '#141414', panX: 0, panY: 0, items, ...more });
 
 let browser;
-async function open({ boards, rooms = {}, directory = {}, url, init, viewport = { width: 1280, height: 800 } } = {}) {
-  const context = await browser.newContext({ viewport, acceptDownloads: true });
+async function open({ boards, rooms = {}, directory = {}, url, init, contents = false, touch = false, viewport = { width: 1280, height: 800 } } = {}) {
+  const context = await browser.newContext({ viewport, acceptDownloads: true, hasTouch: touch });
   await context.addInitScript(({ key, boards, rooms, directory }) => {
     window.__firebaseSeed = { directory, rooms };
     if (boards && !localStorage.getItem('seeded')) { localStorage.setItem(key, JSON.stringify(boards)); localStorage.setItem('seeded', '1'); }
@@ -44,7 +45,7 @@ async function open({ boards, rooms = {}, directory = {}, url, init, viewport = 
     page.on('pageerror', e => errors.push(e.message));
     page.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
     await page.goto(url);
-    await ready(page); await listed(page);
+    await ready(page); await listed(page); if (!contents) await beside(page);
     return page;
   };
   return { context, page: await newPage(url), newPage, errors, dialogs };
@@ -52,9 +53,12 @@ async function open({ boards, rooms = {}, directory = {}, url, init, viewport = 
 const ready = page => page.waitForFunction(() => Store.mode !== 'loading' && !document.getElementById('stage').inert);
 const settled = page => page.waitForFunction(() => !Store.running && !Store.next);
 const listed = async page => { await page.waitForFunction(() => Shared.state !== 'loading'); await page.waitForTimeout(100); }; // the shared list arrives after the page
-const reload = async page => { await settled(page); await page.reload(); await ready(page); await listed(page); };
+const reload = async page => { await settled(page); await page.reload(); await ready(page); await listed(page); await beside(page); };
 const layout = page => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.board-group')].map(g =>
   [g.querySelector('.folder-name')?.textContent || g.querySelector('.board-group-head').textContent, [...g.querySelectorAll('.board-tab:not(.page) .row-name')].map(n => n.textContent)])));
+// The open board with the list beside it, at 100% and wherever it was saved.
+const beside = page => page.evaluate(() => { sideOpen = true; if (view === 'find') setView('board'); else setBoardsOpen(true); });
+const action = async (page, button) => { await page.locator('#more-btn').click(); await page.locator(button).click(); };
 const database = page => page.evaluate(() => __firebaseData());
 const text = page => page.evaluate(() => { // everything a person can read, tooltips and placeholders included
   const attrs = [...document.querySelectorAll('[title],[placeholder],[aria-label]')].map(e => [e.title, e.placeholder, e.getAttribute('aria-label')].join(' '));
@@ -132,6 +136,7 @@ const cases = {
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export All' }).first().click();
     assert.equal(JSON.parse(fs.readFileSync(await (await download).path(), 'utf8')).boards[0].items[0].html, 'keep me', 'export still works');
+    await page.waitForTimeout(250); await settled(page); // saves already on their way fail too
     await page.evaluate(() => { clearTimeout(localSaveTimer); Store.write = realWrite; }); // else the next automatic save clears the notice before the click
     await page.getByRole('button', { name: 'Try again' }).click();
     await page.locator('#notice').waitFor({ state: 'hidden' });
@@ -237,10 +242,10 @@ const cases = {
     assert.ok(await page.evaluate(() => zoom) > 1, 'zooms in on a small group far up and left');
     assert.equal(await page.evaluate(() => { const c = canvas.getBoundingClientRect(); return nodes.every(n => { const r = n.getBoundingClientRect(); return r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom; }); }), true);
     await page.evaluate(() => {
-      window.html2canvas = async (stage, o) => { window.__pdf = [o.width, o.height]; return document.createElement('canvas'); };
+      window.html2canvas = async (stage, o) => { window.__pdf = [o.width, o.height]; window.__pdfClass = stage.className; return document.createElement('canvas'); };
       window.jspdf = { jsPDF: class { addImage() {} save() {} } };
     });
-    await page.locator('#export-pdf-btn').click();
+    await action(page, '#export-pdf-btn');
     await page.waitForFunction(() => window.__pdf);
     assert.deepEqual(await page.evaluate(() => __pdf), [620, 370], '500 x 250 of items plus 60 on each side');
   },
@@ -268,6 +273,7 @@ const cases = {
 
     await page.locator('.folder-toggle', { hasText: 'Year 9' }).click();
     assert.deepEqual((await layout(page))['Year 9'], []);
+    await page.locator('#contents-btn').click();
     await page.locator('#boards-search').fill('agit');
     assert.deepEqual(await layout(page), { Gesture: ['Ağıt'] }, 'search ignores accents');
     await page.locator('#boards-search').fill('year');
@@ -275,6 +281,7 @@ const cases = {
     await page.locator('#boards-search').fill('zzz');
     assert.match(await page.locator('#boards-list').textContent(), /No boards match/);
     await page.locator('#boards-search').press('Escape');
+    await beside(page);
 
     const folder = await page.evaluate(() => folders[0].id);
     await page.locator(`[data-folder="${folder}"]`).hover();
@@ -284,7 +291,7 @@ const cases = {
 
     for (const button of ['#export-workspace-btn', '#export-board-btn']) {
       const download = page.waitForEvent('download');
-      await page.locator(button).click();
+      await action(page, button);
       const data = JSON.parse(fs.readFileSync(await (await download).path(), 'utf8'));
       for (const b of data.boards || [data]) assert.deepEqual(Object.keys(b), ['id', 'name', 'bg', 'panX', 'panY', 'items'], 'exported boards have only the shared fields');
     }
@@ -322,8 +329,8 @@ const cases = {
   async 'keyboard: menus open, move and close without touching the canvas'() {
     const { page } = await open({ boards: [board('a', 'A', [img('one', 10, 10, 1)]), board('b', 'B')] });
     await page.evaluate(() => selectNode(nodeById('one')));
-    await page.locator('#boards-search').focus();
-    await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); // section heading, then A
+    await page.locator('[data-focus="folder:mine"]').focus();
+    await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.dataset.focus), 'board:b:a');
     await page.keyboard.press('Delete');
     assert.equal(await page.evaluate(() => nodes.length), 1, 'Delete in the panel does not remove the selected image');
@@ -351,7 +358,8 @@ const cases = {
     await settled(page);
     const mine = { Pinned: ['Mine'], F: ['Renamed'], 'My boards': [], Shared: ['Ruins and memory', 'Gesture'] };
     assert.deepEqual(await layout(page), mine, 'the whole list stays in view');
-    await page.locator('#live-leave-btn').click();
+    await page.locator('#contents-btn').click();
+    assert.equal(await page.evaluate(() => liveMode), false, 'Contents leaves the shared board');
     assert.deepEqual(await layout(page), mine);
     await reload(page);
     assert.deepEqual(await layout(page), mine);
@@ -372,8 +380,8 @@ const cases = {
     await page.waitForFunction(() => Live.code === 'ROOMBB' && nodes.length === 1);
     assert.equal(await page.locator('.board-tab.page').count(), 0, 'a single page is simply the board');
     // A board from before the directory existed: reachable by code, then listed.
-    await page.locator('#live-leave-btn').click();
-    await page.locator('#share-btn').click();
+    await page.locator('#contents-btn').click();
+    await page.locator('#code-btn').click();
     await page.locator('#share-code').fill('old234'); await page.locator('#share-join').click();
     await page.waitForFunction(() => Live.code === 'OLD234' && Shared.list.some(s => s.code === 'OLD234'));
     const other = await newPage(base + '/?board=ROOMAA');
@@ -390,7 +398,7 @@ const cases = {
 
   async 'shared boards can be pinned and filed next to private ones, privately'() {
     const { page, newPage, errors } = await open({ boards: [board('a', 'Mine'), board('b', 'Other')], ...LEGACY() });
-    assert.equal(await page.evaluate(() => [...document.querySelectorAll('.board-tab.shared')].every(row => row.querySelector('.row-name').offsetHeight < 24 && row.querySelector('.row-sub').getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom)), true, 'both lines fit in the row');
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('.board-tab.shared')].every(row => row.querySelector('.row-name').offsetHeight < 32 && row.querySelector('.row-sub').getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom)), true, 'both lines fit in the row');
     await page.locator('[data-code="ROOMBB"]').hover();
     await page.locator('[data-focus="pin:s:ROOMBB"]').click();
     await menu(page, 'more:s:ROOMAA', 'New folder…'); await nameIt(page, 'Year 9');
@@ -421,7 +429,7 @@ const cases = {
     assert.equal((await database(peer)).rooms.ROOMBB.boards.g.name, 'Grief', 'a lone page follows the board name');
     assert.equal(await page.locator('[data-key="s:ROOMBB"] .row-online').textContent(), '1');
     await peer.close(); await settled(page);
-    await page.goto(base); await ready(page);
+    await page.goto(base); await ready(page); await listed(page);
     assert.deepEqual((await layout(page)).Pinned.sort(), ['Grief', 'Ruins and memory']);
     await page.locator('#boards-search').fill('ayse');
     assert.deepEqual(await layout(page), { Pinned: ['Ruins and memory'] }, 'search finds people');
@@ -439,8 +447,8 @@ const cases = {
     assert.deepEqual(await page.evaluate(() => [liveMode, activeBoardId, location.search]), [false, 'b', ''], 'choosing a private board just switches to it');
     await page.locator('[data-key="s:ROOMAA"] .board-tab-name').click();
     await page.waitForFunction(() => Live.code === 'ROOMAA' && nodes.length === 1);
-    await page.locator('#add-board-btn').click();
-    assert.equal(await page.evaluate(() => liveMode), false, 'a new board is private');
+    await page.locator('#contents-btn').click(); await page.locator('#add-board-btn').click();
+    assert.deepEqual(await page.evaluate(() => [liveMode, view]), [false, 'board'], 'a new board is private, and opens');
     await reload(page);
     assert.deepEqual((await layout(page))['My boards'], ['One', 'Second', 'Board 3']);
     assert.equal(await page.evaluate(() => boards.find(b => b.id === 'a').items.length), 1);
@@ -479,7 +487,7 @@ const cases = {
     await page.locator('#room-names-input').fill('Can, Deniz'); await page.locator('#room-confirm').click();
     await page.waitForFunction(() => __firebaseData().directory.ROOMBB.names === 'Can, Deniz');
     assert.equal(await page.evaluate(() => Live.info.name), 'Fresh start', 'editing another board leaves the open one alone');
-    await page.locator('#library-btn').click(); await page.waitForFunction(() => Library.complete()); await noRooms('library');
+    await action(page, '#open-library-btn'); await page.waitForFunction(() => Library.complete()); await noRooms('library');
     assert.equal(await page.evaluate(() => boardsPanel.inert), true);
     assert.deepEqual(errors, []);
   },
@@ -487,17 +495,180 @@ const cases = {
   async 'many boards never squeeze the canvas; small screens open the panel on demand'() {
     const many = Array.from({ length: 60 }, (_, i) => board('b' + i, 'A board with quite a long name ' + i));
     const { page } = await open({ boards: many });
-    assert.ok(await page.evaluate(() => document.getElementById('board-bar').offsetHeight) < 50);
+    assert.ok(await page.evaluate(() => document.getElementById('board-bar').offsetHeight) < 80);
     assert.ok(await page.evaluate(() => canvas.clientHeight) > 650);
-    await page.locator('#library-btn').click();
+    await action(page, '#open-library-btn');
     assert.equal(await page.evaluate(() => boardsPanel.inert), true);
     await page.locator('#library-close').click();
-    const phone = await open({ boards: many, viewport: { width: 390, height: 844 } });
+    const phone = await open({ boards: many, contents: true, viewport: { width: 390, height: 844 } });
+    assert.equal(await phone.page.locator('#preview').isVisible(), false);
+    await phone.page.locator('.board-tab-name').nth(3).click();
+    assert.deepEqual(await phone.page.evaluate(() => [view, activeBoardId]), ['board', 'b3'], 'on a phone one tap opens a board');
     assert.equal(await phone.page.locator('#boards-panel').isVisible(), false);
     await phone.page.locator('#boards-btn').click();
-    await phone.page.locator('.board-tab-name').nth(3).click();
+    await phone.page.locator('.board-tab-name').nth(5).click();
     assert.equal(await phone.page.locator('#boards-panel').isVisible(), false, 'closes after choosing');
-    assert.equal(await phone.page.evaluate(() => activeBoardId), 'b3');
+    assert.equal(await phone.page.evaluate(() => activeBoardId), 'b5');
+    assert.equal(await phone.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'nothing hangs over the side');
+  },
+
+  async 'Contents: the first click shows a board, the second opens it, and nothing is changed by looking'() {
+    const many = [board('a', 'One', [img('i', 5, 5, 1), { id: 't', type: 'text', html: '<b>Notes</b> here', x: 300, y: 5, w: 200, h: 40, z: 2 }]), board('b', 'Two', [img('far', 4000, 4000, 1)]), board('c', 'Empty')];
+    const { page, errors } = await open({ boards: many, ...LEGACY(), contents: true });
+    assert.equal(await page.evaluate(() => view), 'find');
+    assert.equal(await page.locator('#preview-name').textContent(), 'One');
+    assert.deepEqual(await page.locator('#preview-open span').evaluateAll(all => all.map(s => s.className + s.textContent)), ['image', 'textNotes here']);
+    await page.locator('[data-key="b:c"] .board-tab-name').click();
+    assert.equal(await page.locator('#preview-msg').textContent(), 'Nothing on this board yet.');
+    const before = await database(page), reads = await page.evaluate(() => __firebaseReads.length);
+    await page.locator('[data-key="s:ROOMAA"] .board-tab-name').click();
+    await page.waitForFunction(() => document.getElementById('preview-name').textContent === 'Ruins and memory' && document.getElementById('preview-msg').textContent !== 'Loading…');
+    assert.deepEqual(await page.evaluate(() => [liveMode, location.search]), [false, ''], 'looking at a shared board does not join it');
+    assert.deepEqual(await database(page), before, 'and writes nothing');
+    const read = await page.evaluate(n => __firebaseReads.slice(n), reads);
+    assert.equal(read.some(p => /\/items\/[^/]+(\/[^/]+)?$|^rooms\/[^/]+$|src$/.test(p)), false, 'full images are not downloaded: ' + read);
+    await page.locator('[data-key="b:b"] .board-tab-name').click();
+    await page.locator('[data-key="b:b"] .board-tab-name').click();
+    assert.deepEqual(await page.evaluate(() => [view, activeBoardId, fitted]), ['board', 'b', true]);
+    assert.equal(await page.evaluate(() => { const c = canvas.getBoundingClientRect(), r = nodes[0].getBoundingClientRect(); return r.left > c.left && r.right < c.right && r.top > c.top && r.bottom < c.bottom; }), true, 'a board opens with everything in sight');
+    await page.locator('#next-btn').click();
+    assert.equal(await page.locator('#board-title').textContent(), 'Empty');
+    assert.equal(await page.locator('#next-btn').isVisible(), false);
+    await page.locator('#prev-btn').click(); await page.locator('#prev-btn').click();
+    assert.equal(await page.evaluate(() => activeBoardId), 'a');
+    await page.locator('#contents-btn').click();
+    await page.locator('[data-key="s:ROOMAA"] .board-tab-name').click(); await page.locator('#preview-go').click();
+    await page.waitForFunction(() => view === 'board' && Live.code === 'ROOMAA' && nodes.length === 1);
+    await page.locator('#next-btn').click();
+    await page.waitForFunction(() => activeBoardId === 'r2' && nodes.length === 2);
+    // An edit made just before going back still reaches the others.
+    await page.evaluate(() => { const el = nodeById('s'); el.querySelector('.img-label').textContent = 'Last words'; notifyNodeChanged(el); document.getElementById('contents-btn').click(); });
+    await page.waitForFunction(() => view === 'find' && !liveMode);
+    const after = await database(page);
+    assert.equal(after.rooms.ROOMAA.items.r2.s.label, 'Last words');
+    assert.equal(after.rooms.ROOMAA.presence && Object.keys(after.rooms.ROOMAA.presence).length || 0, 0);
+    assert.equal(await page.locator('#preview-name').textContent(), 'Ruins and memory', 'Contents stays on the board just left');
+    await settled(page);
+    assert.deepEqual(await page.evaluate(() => Store.read().then(s => s.boards.map(b => [b.id, b.items.map(i => [i.id, i.x, i.y, i.w, i.type === 'text' ? 0 : i.h])]))), many.map(b => [b.id, b.items.map(i => [i.id, i.x, i.y, i.w, i.id === 't' ? 0 : i.h])]), 'opening and closing boards moves nothing');
+    assert.deepEqual(errors, []);
+  },
+
+  async 'full screen, the list and Escape; the view keeps its place when the board gets more room'() {
+    const { page, errors } = await open({ boards: [board('a', 'A', [img('one', 0, 0, 1), img('two', 900, 500, 2)]), board('b', 'B')], contents: true });
+    await page.locator('#preview-go').click();
+    const seen = () => page.evaluate(() => { const c = canvas.getBoundingClientRect(); return nodes.every(n => { const r = n.getBoundingClientRect(); return r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom; }); });
+    const width = () => page.evaluate(() => canvas.clientWidth), narrowWidth = await width();
+    await page.locator('#boards-btn').click(); await page.waitForTimeout(50);
+    assert.ok(await width() < narrowWidth); assert.equal(await seen(), true, 'fits again beside the list');
+    await page.locator('#full-btn').click(); await page.waitForTimeout(50);
+    assert.deepEqual(await page.evaluate(() => [canvas.clientWidth, canvas.clientHeight]), [1280, 800], 'the board fills the window');
+    for (const id of ['#board-bar', '#toolbar', '#boards-panel']) assert.equal(await page.locator(id).isVisible(), false);
+    assert.equal(await seen(), true);
+    await page.evaluate(() => { setZoom(2); });
+    const middle = () => page.evaluate(() => { const v = viewRect(); return [Math.round(v.x + v.w / 2), Math.round(v.y + v.h / 2)]; }), was = await middle();
+    await page.keyboard.press('Escape'); await page.waitForTimeout(50);
+    assert.equal(await page.locator('#board-bar').isVisible(), true);
+    assert.deepEqual(await middle(), was, 'a view someone chose keeps its middle');
+    await page.evaluate(() => setPan(-9000, 0));
+    await page.locator('#fit-back-btn').click();
+    assert.equal(await seen(), true); await page.waitForTimeout(200);
+    assert.equal(await page.locator('#fit-back-btn').isVisible(), false);
+    await page.locator('#bg-btn').click();
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('[data-color="#f5f0e8"]'), '::before').width), '26px', 'the colours can be seen');
+    await page.locator('[data-color="#f5f0e8"]').click();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#bg-pop').isVisible(), false);
+    await reload(page);
+    assert.equal(await page.evaluate(() => boards[0].bg), '#f5f0e8');
+    assert.deepEqual(errors, []);
+  },
+
+  async 'mouse: moving, resizing, captions, text boxes and panning'() {
+    const { page, errors } = await open({ boards: [board('a', 'A', [img('one', 100, 100, 1), { id: 't', type: 'text', html: 'Hello', x: 500, y: 100, w: 220, z: 2 }], { bg: '#ffffff' })] });
+    const spot = sel => page.locator(sel).boundingBox(), at = id => page.evaluate(i => { const n = nodeById(i); return [n.offsetLeft, n.offsetTop, n.offsetWidth, n.offsetHeight]; }, id);
+    const drag = async (x, y, dx, dy) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2); await page.mouse.move(x + dx, y + dy); await page.mouse.up(); };
+    let b = await spot('.img-node');
+    await drag(b.x + 50, b.y + 50, 60, 30);
+    assert.deepEqual(await at('one'), [160, 130, 200, 150]);
+    await page.mouse.click(b.x + 100, b.y + 80);
+    assert.deepEqual(await at('one'), [160, 130, 200, 150], 'a click does not nudge');
+    const h = await spot('.img-node .resize-handle.br');
+    await drag(h.x + h.width / 2, h.y + h.height / 2, 40, 20);
+    assert.deepEqual(await at('one'), [160, 130, 240, 170]);
+    await page.locator('.cap-inp').fill('The Milkmaid'); await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.img-label').textContent(), 'The Milkmaid');
+    await page.locator('.flip-btn').click();
+    b = await spot('.text-content');
+    await drag(b.x + 30, b.y + 15, 20, 90);
+    assert.deepEqual((await at('t')).slice(0, 2), [520, 190], 'a text box moves by dragging it');
+    assert.equal(await page.evaluate(() => document.activeElement === document.body), true);
+    b = await spot('.text-content');
+    await page.mouse.click(b.x + b.width - 20, b.y + 15); await page.keyboard.type(' you');
+    assert.equal(await page.locator('.text-content').textContent(), 'Hello you');
+    await page.keyboard.press('Backspace');
+    assert.equal(await page.evaluate(() => nodes.length), 2, 'Backspace while typing keeps the box');
+    const pan = await page.evaluate(() => [panX, panY]), c = await spot('#canvas');
+    await drag(c.x + 60, c.y + c.height - 40, 70, -50);
+    assert.deepEqual(await page.evaluate(() => [panX, panY]), [pan[0] + 70, pan[1] - 50]);
+    await page.mouse.wheel(0, 40);
+    assert.equal(await page.evaluate(() => panY), pan[1] - 90);
+    await page.keyboard.down('Control'); await page.mouse.wheel(0, -100); await page.keyboard.up('Control');
+    assert.ok(await page.evaluate(() => zoom) > 1.1);
+    await reload(page); await page.evaluate(() => zoomToFit());
+    assert.deepEqual(await page.evaluate(() => boards[0].items.map(i => [i.id, i.x, i.y, i.label || i.html, !!i.flipped])), [['one', 160, 130, 'The Milkmaid', true], ['t', 520, 190, 'Hello yo', false]]);
+    await page.mouse.click(...await spot('.img-node').then(r => [r.x + 20, r.y + 20])); await page.locator('.img-node .del-btn').click();
+    assert.equal(await page.evaluate(() => nodes.length), 1);
+    assert.deepEqual(errors, []);
+  },
+
+  async 'the bar of a chosen image never covers a caption, a text or another image when there is room'() {
+    const items = [[40, 60, 220, 260], [330, 30, 180, 220], [580, 60, 300, 210], [330, 330, 260, 190], [650, 340, 280, 170]].map(([x, y, w, h], i) => ({ ...img('n' + i, x, y, i + 1), w, h, label: 'Artist ' + i + ', A painting with a long title, 1660' }));
+    const { page } = await open({ boards: [board('a', 'A', items, { bg: '#ffffff' })], contents: true });
+    await page.locator('#preview-go').click();
+    for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 820, height: 1180 }]) {
+      await page.setViewportSize(size); await page.waitForTimeout(80);
+      const covered = await page.evaluate(() => nodes.flatMap(n => {
+        selectNode(n); const b = n.querySelector('.action-bar').getBoundingClientRect(), c = canvas.getBoundingClientRect();
+        const over = r => Math.min(b.right, r.right) - Math.max(b.left, r.left) > 1 && Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top) > 1;
+        const bad = nodes.filter(m => over(m.querySelector('.img-label').getBoundingClientRect())).map(m => 'caption ' + m.dataset.id);
+        if (b.left < c.left || b.right > c.right || b.top < c.top || b.bottom > c.bottom) bad.push('off the page');
+        return bad.map(x => n.dataset.id + ': ' + x);
+      }));
+      assert.deepEqual(covered, [], JSON.stringify(size));
+    }
+  },
+
+  async 'fingers: one drags an image or the board, two move and zoom it, and the list slides over'() {
+    const { context, page, errors } = await open({ boards: [board('a', 'A', [img('one', 100, 100, 1)]), board('b', 'B')], contents: true, touch: true, viewport: { width: 820, height: 1180 } });
+    const cdp = await context.newCDPSession(page), points = list => list.map(([x, y], id) => ({ x, y, id }));
+    const touch = async (type, list) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points(list) }); await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))); };
+    await page.locator('#preview-go').tap();
+    await page.evaluate(() => { zoom = 1; setPan(0, 0); });
+    const c = await page.locator('#canvas').boundingBox(), P = (x, y) => [c.x + x, c.y + y];
+    const state = () => page.evaluate(() => [nodes[0].offsetLeft, nodes[0].offsetTop, Math.round(zoom * 100) / 100, Math.round(panX), Math.round(panY)]);
+    await touch('touchStart', [P(150, 150)]); await touch('touchMove', [P(180, 170)]); await touch('touchMove', [P(250, 230)]); await touch('touchEnd', []);
+    assert.deepEqual(await state(), [200, 180, 1, 0, 0], 'one finger drags the image');
+    await touch('touchStart', [P(600, 700)]); await touch('touchMove', [P(620, 690)]); await touch('touchMove', [P(640, 660)]); await touch('touchEnd', []);
+    assert.deepEqual(await state(), [200, 180, 1, 40, -40], 'one finger on the background moves the board');
+    // Two fingers that land on the image: it stays where it is, the board zooms.
+    await touch('touchStart', [P(270, 170)]); await touch('touchMove', [P(290, 190)]);
+    await touch('touchStart', [P(290, 190), P(390, 190)]); await touch('touchMove', [P(240, 190), P(440, 190)]);
+    const zoomed = await state();
+    assert.deepEqual(zoomed.slice(0, 3), [200, 180, 2]);
+    await touch('touchMove', [P(260, 230), P(460, 230)]);
+    assert.deepEqual((await state()).slice(3), [zoomed[3] + 20, zoomed[4] + 40], 'and follows both fingers');
+    await touch('touchEnd', []);
+    assert.deepEqual(await page.evaluate(() => [touches.size, pinch, drag, panDrag]), [0, null, null, null]);
+    assert.equal(await page.evaluate(() => visualViewport.scale), 1, 'the page itself does not zoom');
+    await page.locator('#boards-btn').tap();
+    assert.equal(await page.evaluate(() => canvas.clientWidth), c.width, 'the list slides over the board, which keeps its size');
+    await page.touchscreen.tap(780, 600);
+    assert.equal(await page.locator('#boards-panel').isVisible(), false, 'a tap beside the list closes it');
+    await page.locator('#boards-btn').tap(); await page.locator('[data-key="b:b"] .board-tab-name').tap();
+    assert.deepEqual([await page.evaluate(() => activeBoardId), await page.locator('#boards-panel').isVisible()], ['b', false]);
+    const small = await page.evaluate(() => [...document.querySelectorAll('#board-bar button, #toolbar button')].filter(b => b.offsetParent && (b.offsetHeight < 44 && b.id !== 'board-title' || b.offsetWidth < 44)).map(b => b.id));
+    assert.deepEqual(small, [], 'buttons are big enough for a finger');
+    assert.deepEqual(errors, []);
   }
 };
 

@@ -144,6 +144,8 @@ const Library = {
     document.getElementById('canvas').inert = open;
     document.getElementById('boards-panel').inert = open;
     document.getElementById('toolbar').hidden = open;
+    document.getElementById('preview').inert = open;
+    document.body.classList.toggle('library', open);
     if (open) { this.watch(); this.render(); this.$('library-search').focus(); }
     else { this.stop(); this.$('library-btn').focus(); }
   },
@@ -255,7 +257,7 @@ const Library = {
     const pending = [...this.rooms.values()].filter(room => !room.ready && !room.error).length;
     const failures = [...this.rooms.values()].filter(room => room.error);
     const status = this.$('library-status');
-    if (!Live.configured()) status.textContent = 'Set up sharing under Share to use the image library.';
+    if (!Live.configured()) status.textContent = 'Set up sharing under Enter a code to use the image library.';
     else if (!Live.available()) status.textContent = 'Live sharing could not load. Check your connection and reload the page.';
     else if (this.directoryError) status.textContent = this.directoryError + ' Use Refresh to try again.';
     else if (this.directoryLoading) status.textContent = 'Loading shared boards…';
