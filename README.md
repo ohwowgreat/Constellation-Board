@@ -14,6 +14,8 @@ Boards made before this used local storage, which held only about a dozen photos
 
 ## Finding and opening boards
 
+The site opens on **All boards**: what you opened last, then one panel for each folder, with up to three pictures from every board. Click a board to open it, and **All boards** above the list to come back. A shared link still goes straight to its board. On a phone the list is the front page.
+
 The list on the left holds every board: the folders, your private boards under **My boards**, and the rest of the class's under **Shared**. A click opens a board beside it. The button at the left of the top bar hides and shows the list; while it is hidden, the neighbouring boards are at the bottom left. On an upright iPad the list is under the board. On a phone the list comes first, and the arrow at the top goes back to it.
 
 A board opens with everything on it in view. Scroll or drag to move in any direction, and pinch or use the buttons at the bottom right to zoom, fit everything, or fill the screen. **⋯** at the top holds renaming, duplicating, exports and the image library.

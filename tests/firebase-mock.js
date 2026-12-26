@@ -49,6 +49,7 @@
   class Ref {
     constructor(path) { this.path = path.replace(/^\/+|\/+$/g, ''); this.key = this.path.split('/').pop(); }
     child(path) { return new Ref(this.path + '/' + path); }
+    limitToFirst(n) { return { once: async () => { const all = (await this.once()).val(); return new Snapshot(this.path, all && Object.fromEntries(Object.entries(all).slice(0, n))); } }; }
     toString() { return 'mock://database/' + this.path; }
     async once() {
       reads.push(this.path);

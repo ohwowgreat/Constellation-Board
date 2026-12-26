@@ -13,8 +13,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="image-library.js?v=20261226-3"></script>
-<link rel="stylesheet" href="image-library.css?v=20261226-3">
+<script src="image-library.js?v=20261226-4"></script>
+<link rel="stylesheet" href="image-library.css?v=20261226-4">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -67,8 +67,8 @@ h1, h2, h3 { text-wrap: balance; }
 #main { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
 #stage { display: flex; flex: 1; min-height: 0; position: relative; }
 /* Hidden, never removed: items are saved by measuring them, so the board keeps its layout behind the library. */
-body.library #stage { position: absolute; inset: 0; visibility: hidden; }
-body.library #board-bar, body.full #board-bar, body.full #boards-panel, body.full #zoom, body.full #steps { display: none; }
+body.library #stage, body[data-view="home"] #stage { position: absolute; inset: 0; visibility: hidden; }
+body.library #board-bar, body[data-view="home"] #board-bar, body.library #home, body:not([data-view="home"]) #home, body.full #board-bar, body.full #boards-panel, body.full #zoom, body.full #steps { display: none; }
 
 /* ── THE OPEN BOARD'S BAR: its name and place, its tools, sharing ── */
 #board-bar { flex-shrink: 0; position: relative; z-index: 30; display: flex; align-items: center; gap: 8px; min-height: 92px; padding: 12px 20px 12px 16px; background: var(--bg); border-bottom: 1px solid var(--border); }
@@ -125,9 +125,11 @@ body.library #board-bar, body.full #board-bar, body.full #boards-panel, body.ful
 /* ── BOARDS LIST: private and shared boards, pins, folders ── */
 #boards-panel { display: none; flex-direction: column; width: var(--list); flex-shrink: 0; min-height: 0; background: var(--nav); }
 #boards-panel.on { display: flex; }
-#boards-top { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px 8px; padding: 22px 24px 18px; }
-.app-title { font: 400 22px/1.4 Georgia, 'Times New Roman', serif; letter-spacing: -0.012em; white-space: nowrap; }
-#library-btn { margin-right: -10px; padding: 0 10px; font-size: 14px; }
+#boards-top { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px 8px; padding: 22px 24px 18px; }
+.app-title { font: 400 22px/1.4 Georgia, 'Times New Roman', serif; letter-spacing: -0.012em; white-space: nowrap; grid-column: 1 / -1; }
+#home-btn, #library-btn { justify-content: center; padding: 0 10px; font-size: 14px; }
+#home-btn { margin-left: -10px; } #library-btn { margin-right: -10px; }
+#home-btn[aria-current] { background: var(--accent-dim); color: var(--chosen); }
 #boards-search-wrap { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; border: 1px solid var(--border-hover); border-radius: var(--rad); background: var(--surface); color: var(--text-muted); }
 #boards-search-wrap:focus-within { outline: 3px solid var(--focus); outline-offset: 0; }
 #boards-search { flex: 1; min-width: 0; height: 42px; border: none; outline: none; background: transparent; -webkit-appearance: none; appearance: none; text-overflow: ellipsis; }
@@ -226,6 +228,44 @@ h2.plain { padding: 0 14px; }
   .list-sort select { height: 44px; }
 }
 @media (pointer: coarse) { input[type="text"], input[type="search"], .list-sort select { font-size: 16px !important; } } /* smaller, and an iPad zooms the page in */
+
+/* ── FRONT PAGE: every board with a few of its pictures, one panel for each folder ── */
+#home { flex: 1; min-height: 0; overflow-y: auto; padding: 26px 32px 40px; container-type: inline-size; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+.home-head { margin-bottom: 20px; }
+.home-head h2 { font: 600 21px/1.4 var(--sans); letter-spacing: -0.012em; }
+.home-head p, .home-note { color: var(--text-muted); }
+.home-group { margin-bottom: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.home-group-head { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 8px 4px 20px; background: var(--nav); }
+.home-group.is-folder .home-group-head { background: var(--sage); color: var(--green); }
+.home-group-head h3 { flex: 1; min-width: 0; padding: 8px 0; font: 600 16px/1.4 var(--sans); overflow-wrap: anywhere; }
+.home-group-head h3 span { margin-left: 8px; font-size: 14px; font-weight: 540; }
+.home-group-head svg.i { width: 18px; height: 18px; flex: none; }
+.home-group-head button { flex: none; color: inherit; font-size: 14px; }
+.home-group.is-folder .home-group-head button:hover { background: var(--sage-hov); }
+.home-cards { --n: 5; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; padding: 12px; list-style: none; }
+.card { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 8px 8px 12px; text-align: left; white-space: normal; }
+.card:active { transform: scale(0.985); }
+.cover { display: grid; grid-template-columns: 2fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 3px; aspect-ratio: 3 / 2; margin-bottom: 12px; border-radius: 4px; overflow: hidden; background: var(--nav); color: var(--soft); }
+.cover img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; }
+.cover img:first-child { grid-row: 1 / span 2; }
+.cover[data-n="1"], .cover[data-n="0"] { grid-template-columns: 1fr; }
+.cover[data-n="2"] { grid-template-columns: 1fr 1fr; } .cover[data-n="2"] img { grid-row: 1 / span 2; }
+.cover svg.i { place-self: center; width: 26px; height: 26px; }
+.card .row-text { flex: none; padding: 0 4px; line-height: 1.45; }
+.card .row-side { margin-top: 5px; padding: 0 4px; }
+/* What was opened last: a slim row above the folders */
+.home-group[data-group="recent"] .card { flex-direction: row; align-items: center; gap: 12px; padding: 8px; }
+.home-group[data-group="recent"] .cover { flex: none; width: 96px; margin: 0; }
+.home-group[data-group="recent"] .row-text { flex: 1; padding: 0; }
+.home-group[data-group="recent"] :is(.row-side, .cover img + img) { display: none; }
+.home-group[data-group="recent"] .cover { grid-template-columns: 1fr; }
+.home-group[data-group="recent"] .home-cards { --n: 3; padding: 8px 12px; } .home-group[data-group="recent"]
+/* One row for each group, until "Show all" */
+@container (min-width: 1081px) { .home-cards:not(.all) > :nth-child(n+6) { display: none; } .home-more[data-n="5"] { display: none; } }
+@container (max-width: 1080px) { .home-cards { --n: 4; } .home-cards:not(.all) > :nth-child(n+5) { display: none; } }
+@container (max-width: 820px) { .home-cards { --n: 3; } .home-cards:not(.all) > :nth-child(n+4) { display: none; } }
+@container (max-width: 1080px) and (min-width: 821px) { .home-more[data-n="4"] { display: none; } }
+@container (min-width: 1081px) { .home-more[data-n="4"] { display: none; } }
 
 /* ── THE BOARD ── */
 #page { flex: 1; min-width: 0; position: relative; }
@@ -364,8 +404,9 @@ code { font: 0.86em ui-monospace, Menlo, monospace; color: var(--text); backgrou
   #shell { flex-direction: column-reverse; }
   #boards-panel { width: auto; height: 46%; border-top: 1px solid var(--border); }
   body.library #boards-panel { height: 34%; }
-  #boards-top { grid-template-columns: auto 1fr auto; gap: 20px; padding: 20px 24px 14px; }
-  #boards-search-wrap { grid-column: 2; grid-row: 1; } #library-btn { grid-column: 3; }
+  body[data-view="home"] #boards-panel { height: 38%; } #home { padding: 22px 20px 28px; }
+  #boards-top { grid-template-columns: auto 1fr auto auto; gap: 8px; padding: 20px 24px 14px; }
+  .app-title { grid-column: 1; margin-right: 12px; } #boards-search-wrap { grid-column: 2; grid-row: 1; } #home-btn { margin: 0 0 0 4px; }
   #boards-inner { columns: 2; column-gap: 12px; }
   .board-group:not(.board-section), .board-tab, .name-field { break-inside: avoid; } .board-group-head { break-after: avoid; }
   #boards-inner > :first-child { padding-top: 0; }
@@ -375,7 +416,8 @@ code { font: 0.86em ui-monospace, Menlo, monospace; color: var(--text); backgrou
 @media (max-width: 640px), (max-width: 900px) and (max-height: 500px) {
   :root { --list: 100%; }
   body[data-view="find"]:not(.library) #main { position: absolute; inset: 0; visibility: hidden; }
-  body.library #boards-panel { display: none; }
+  body.library #boards-panel, #home-btn { display: none; }
+  #boards-top { grid-template-columns: 1fr auto; } .app-title { grid-column: 1; }
   #board-bar { flex-wrap: wrap; min-height: 0; padding: 8px 8px 4px; gap: 0 4px; }
   #toolbar { order: 9; flex: 1 1 100%; margin: 0; } .tool { flex: 1; min-width: 0; height: 56px; gap: 5px; }
   #board-title { font-size: 18px; } #board-sub { gap: 0 10px; font-size: 14px; }
@@ -399,6 +441,7 @@ code { font: 0.86em ui-monospace, Menlo, monospace; color: var(--text); backgrou
 <nav id="boards-panel" aria-label="Boards">
   <div id="boards-top">
     <h1 class="app-title">Constellation Board</h1>
+    <button id="home-btn" class="with-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>All boards</button>
     <button id="library-btn" aria-controls="image-library" aria-expanded="false" class="with-icon" title="Every image on the shared boards"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.2v.1"/></svg>Library</button>
     <label id="boards-search-wrap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21"/></svg><input type="search" id="boards-search" placeholder="Find a board or a person" aria-label="Find a board or a person" autocomplete="off"></label>
   </div>
@@ -410,6 +453,7 @@ code { font: 0.86em ui-monospace, Menlo, monospace; color: var(--text); backgrou
 </nav>
 
 <main id="main">
+<section id="home" aria-label="All boards"></section>
 <!-- THE OPEN BOARD: its name and place, its tools, sharing -->
 <header id="board-bar">
   <button id="boards-btn" class="icon-only" aria-controls="boards-panel" aria-expanded="false" aria-label="List of boards" title="Show or hide the list of boards"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.5 5v14"/></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -1020,6 +1064,7 @@ const ICONS = {
   plus: 'M12 5v14M5 12h14',
   folderPlus: 'M3.5 18.5v-13h6l2 2.5h9v10.5zM12 11v5M9.5 13.5h5',
   code: 'M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.2v.1',
   tick: 'M5 12.5l4.5 4.5L19 7.5',
   close: 'M6 6l12 12M18 6L6 18',
   flip: 'M12 4v16M9 7l-5 10h5zM15 7l5 10h-5z',
@@ -1223,7 +1268,7 @@ async function openEntry(key) {
 function openPrivate(id) {
   if (!liveMode) switchBoard(id);
   else { localActiveBackup = id; Live.leave(); saveToStorage(); }
-  setView('board'); showWhole();
+  Home.opened('b:' + id); setView('board'); showWhole();
 }
 async function openShared(code) {
   if (liveMode && Live.code === code) { setView('board'); return; }
@@ -1306,6 +1351,7 @@ window.addEventListener('mouseup', () => { if (listPressed) setTimeout(() => { l
 // The folder of the open board opens when the board does, or when the board moves there. Closing it by hand is respected.
 let folderSeen = '';
 function showOpenFolder() {
+  if (view === 'home') return;
   const entry = entries().find(e => e.key === openKey()), where = entry && whereIs(entry), now = entry && entry.key + ' ' + where;
   if (!entry || now === folderSeen) return;
   folderSeen = now;
@@ -1314,6 +1360,7 @@ function showOpenFolder() {
 
 function renderTabs() {
   renderWaiting = false;
+  Home.render();
   showOpenFolder();
   renderTitle();
   closeBoardMenu();
@@ -1322,7 +1369,7 @@ function renderTabs() {
   const query = searchKey(boardsSearch.value.trim());
   const matches = e => !query || [e.name, e.names, e.code].some(v => v && searchKey(v).includes(query));
   const all = entries(), groups = [];
-  const inSection = where => shownIn(where, all), picked = inLibrary() ? null : view === 'find' && pickedKey || openKey();
+  const inSection = where => shownIn(where, all), picked = inLibrary() || view === 'home' ? null : view === 'find' && pickedKey || openKey();
   const addRows = (el, rows, options = {}) => {
     if (!rows.length) return;
     const list = make('div', 'rows'); list.setAttribute('role', 'list'); if (options.about) list.setAttribute('aria-label', options.about);
@@ -1609,26 +1656,27 @@ boardsList.addEventListener('dragend', finishDrag);
 });
 document.getElementById('skip-link').addEventListener('click', e => {
   e.preventDefault();
-  (inLibrary() ? document.getElementById('library-search') : view === 'find' ? boardsList.querySelector('button') : world.querySelector('.canvas-node') || document.getElementById('upload-btn')).focus();
+  (inLibrary() ? document.getElementById('library-search') : view === 'find' ? boardsList.querySelector('button') : view === 'home' ? document.querySelector('#home button') || boardsSearch : world.querySelector('.canvas-node') || document.getElementById('upload-btn')).focus();
 });
 
 // ════════════════════════════════════════════════
 // THE LIST AND THE OPEN BOARD
 // ════════════════════════════════════════════════
 // The list stands beside the open board, or under it on an upright iPad, and can be hidden.
-// A phone has room for one of them: there the view is 'find' (the list) or 'board'. Everywhere else it is always 'board'.
+// The front page takes the place of the board: view 'home'. A phone has room for the list alone, so there it is 'find'.
 const SIDE_PREF_KEY = 'constellation_list';
 const phoneQuery = window.matchMedia('(max-width: 640px), (max-width: 900px) and (max-height: 500px)'); // the same as in the styles
 const phone = () => phoneQuery.matches;
-let view = phone() ? 'find' : 'board', sideOpen = false, pickedKey = null; // pickedKey: the board a phone has just come back from
+let view = phone() ? 'find' : 'home', sideOpen = false, pickedKey = null; // pickedKey: the board a phone has just come back from
 document.body.dataset.view = view;
 const inLibrary = () => document.body.classList.contains('library'); // the image library takes the place of the board
 
 const openKey = () => liveMode ? 's:' + Live.code : 'b:' + activeBoardId;
 function syncPanel() {
-  const show = phone() ? view === 'find' && !inLibrary() : sideOpen || inLibrary(), btn = document.getElementById('boards-btn');
+  const show = phone() ? view === 'find' && !inLibrary() : sideOpen || inLibrary() || view === 'home', btn = document.getElementById('boards-btn');
   boardsPanel.classList.toggle('on', show);
   document.body.classList.toggle('side', show);
+  document.getElementById('home-btn').toggleAttribute('aria-current', view === 'home' && !inLibrary());
   btn.setAttribute('aria-expanded', String(show));
   btn.setAttribute('aria-label', phone() ? 'All boards' : 'List of boards');
   btn.title = phone() ? 'Back to all boards' : show ? 'Hide the list of boards' : 'Show the list of boards';
@@ -1637,19 +1685,19 @@ function syncPanel() {
 }
 function setView(next) {
   if (inLibrary()) Library.setOpen(false);
-  if (next === 'find' && !phone()) next = 'board';
+  if (next !== 'board') next = phone() ? 'find' : 'home';
   if (next !== view) {
     const byKeyboard = document.activeElement && document.activeElement !== document.body && document.activeElement.matches(':focus-visible');
-    if (next === 'find') { if (activeBoardId && !liveMode) captureBoard(activeBoardId); setFull(false); deselect(); }
+    if (next !== 'board') { if (activeBoardId && !liveMode) captureBoard(activeBoardId); setFull(false); deselect(); }
     closePops();
     view = next; document.body.dataset.view = next;
     syncPanel(); noteSize(); renderTabs();
-    if (byKeyboard) (next === 'board' ? document.getElementById('boards-btn') : boardsList.querySelector('[aria-current]') || boardsSearch).focus();
+    if (byKeyboard) (next === 'board' ? document.getElementById('boards-btn') : next === 'home' ? document.getElementById('home-btn') : boardsList.querySelector('[aria-current]') || boardsSearch).focus();
   } else syncPanel();
 }
-// On a phone: back to the list. A shared board is only joined while it is open, so this leaves it.
+// Back to the front page, or on a phone to the list. A shared board is only joined while it is open, so this leaves it.
 async function showContents() {
-  if (view === 'find') return;
+  if (view !== 'board') { if (inLibrary()) Library.setOpen(false); return; }
   const key = openKey();
   if (Live.pushTimers.size) await Live.settled(); // the last edit is still on its way to the others
   pickedKey = key;
@@ -1657,7 +1705,10 @@ async function showContents() {
   if (liveMode) Live.leave();
   boardsList.querySelector('.board-tab.active')?.scrollIntoView({ block: 'nearest' });
 }
-phoneQuery.addEventListener('change', () => { if (view === 'find' && !phone()) { setView('board'); showWhole(); } else syncPanel(); });
+phoneQuery.addEventListener('change', () => {
+  if (view !== 'board') { document.body.dataset.view = view = phone() ? 'find' : 'home'; renderTabs(); } // an open library stays open
+  syncPanel();
+ });
 
 function setBoardsOpen(open, remember) {
   sideOpen = open; syncPanel(); fitRoom();
@@ -1665,6 +1716,7 @@ function setBoardsOpen(open, remember) {
   if (remember) try { localStorage.setItem(SIDE_PREF_KEY, open ? 'open' : 'closed'); } catch(e) {}
 }
 function sidePref() { try { return localStorage.getItem(SIDE_PREF_KEY) !== 'closed'; } catch(e) { return true; } }
+document.getElementById('home-btn').addEventListener('click', () => showContents());
 document.getElementById('boards-btn').addEventListener('click', () => { if (phone()) showContents(); else setBoardsOpen(!sideOpen, true); });
 
 // ── full screen: only the board ──
@@ -1719,6 +1771,104 @@ function toast(message) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
 }
 
+// ════════════════════════════════════════════════
+// FRONT PAGE  (every board, with up to three of its pictures)
+// ════════════════════════════════════════════════
+// Pictures of shared boards come from the small index of the image library, three to a board, once the card is on screen.
+// They are kept in this browser, so the next visit reads them again only for boards that have changed. Nothing is written.
+const RECENT_KEY = 'constellation_recent';
+const Home = {
+  el: document.getElementById('home'), all: new Set(), covers: new Map(), pics: new Map(),
+  observer: new IntersectionObserver(seen => seen.forEach(s => { if (s.isIntersecting) Home.fill(s.target); }), { root: document.getElementById('home'), rootMargin: '150px' }),
+
+  // The boards opened last in this browser
+  recent() {
+    try { const keys = JSON.parse(localStorage.getItem(RECENT_KEY)); if (Array.isArray(keys)) return keys; } catch(e) {}
+    return recentRooms().map(room => 's:' + room.code);
+  },
+  opened(key) { try { localStorage.setItem(RECENT_KEY, JSON.stringify([key, ...this.recent().filter(k => k !== key)].slice(0, 12))); } catch(e) {} },
+
+  render() {
+    if (view !== 'home') return;
+    const all = entries(), focus = this.el.contains(document.activeElement) && document.activeElement.dataset.focus, used = new Set();
+    const shared = all.filter(e => e.code).length, own = all.length - shared, count = (n, what) => `${n} ${what} board${n === 1 ? '' : 's'}`;
+    const head = make('div', 'home-head'), message = Shared.message();
+    head.append(make('h2', '', 'All boards'), make('p', '', message || `${count(shared, 'shared')} and ${count(own, 'private')}`));
+    const recent = this.recent().map(key => all.find(e => e.key === key)).filter(Boolean).slice(0, 3);
+    const groups = [
+      ['recent', 'Opened last', recent],
+      ...folders.map(f => [f.id, f.name, all.filter(e => folderOf(e) === f), 'folder']),
+      ['mine', 'My boards', all.filter(e => !e.code && !folderOf(e))],
+      ['shared', 'Other shared boards', all.filter(e => e.code && !folderOf(e))]
+    ].filter(g => g[2].length).map(([id, title, rows, symbol]) => {
+      const el = make('section', 'home-group' + (symbol ? ' is-folder' : '')), bar = make('div', 'home-group-head'), h = make('h3', '', title), cards = make('ul', 'home-cards'), open = this.all.has(id);
+      el.dataset.group = id; el.setAttribute('aria-label', title); cards.setAttribute('role', 'list'); cards.classList.toggle('all', open);
+      if (symbol) bar.append(icon(symbol));
+      if (id !== 'recent') h.append(make('span', '', String(rows.length)));
+      bar.append(h);
+      if (rows.length > 3 && id !== 'recent') {
+        const more = make('button', 'home-more', open ? 'Show fewer' : 'Show all ' + rows.length);
+        more.dataset.n = rows.length; more.dataset.focus = 'more:' + id; more.setAttribute('aria-expanded', String(open)); bar.append(more);
+      }
+      rows.forEach(e => { const li = make('li'); li.append(this.card(e, id, symbol ? title : '')); used.add(id + ' ' + e.key); cards.append(li); });
+      el.append(bar, cards); return el;
+    });
+    this.covers.forEach((cover, id) => { if (!used.has(id)) { this.observer.unobserve(cover); this.covers.delete(id); } });
+    const top = this.el.scrollTop;
+    this.el.replaceChildren(head, ...groups); this.el.scrollTop = top;
+    if (focus) [...this.el.querySelectorAll('[data-focus]')].find(b => b.dataset.focus === focus)?.focus({ preventScroll: true });
+  },
+  // The words are those of the board's row in the list; the cover stays the same element, so pictures do not blink.
+  card(entry, group, about) {
+    const btn = boardRow(entry, { about, showPlace: !about }).querySelector('.board-tab-name'), id = group + ' ' + entry.key;
+    btn.className = 'card'; btn.dataset.focus = 'card:' + id; btn.dataset.open = entry.key;
+    let cover = this.covers.get(id);
+    if (!cover) { this.covers.set(id, cover = make('span', 'cover')); cover.dataset.of = entry.key; cover.setAttribute('aria-hidden', 'true'); }
+    if (cover.dataset.stamp !== this.stamp(entry)) { this.observer.unobserve(cover); this.observer.observe(cover); }
+    btn.prepend(cover); return btn;
+  },
+  stamp(entry) { return entry.code ? String(entry.updatedAt || 0) : (entry.board.items || []).filter(i => i.type === 'image').slice(0, 3).map(i => i.id).join(' ') || '-'; },
+  async fill(cover) {
+    this.observer.unobserve(cover);
+    const entry = entries().find(e => e.key === cover.dataset.of); if (!entry) return;
+    const stamp = this.stamp(entry), first = cover.dataset.stamp === undefined; cover.dataset.stamp = stamp;
+    let pics = [];
+    try { pics = entry.code ? await this.sharedPics(entry.code, stamp) : (entry.board.items || []).filter(i => i.type === 'image').slice(0, 3).map(i => i.src); }
+    catch(err) { console.warn('No pictures for ' + entry.key, err); if (!first) return; }
+    pics = pics.filter(src => ImageCatalog.safeSource(src));
+    cover.dataset.n = pics.length;
+    cover.replaceChildren(...(pics.length ? pics.map(src => { const img = make('img'); img.alt = ''; img.decoding = 'async'; img.draggable = false; img.src = src; return img; }) : [icon('image')]));
+  },
+  sharedPics(code, stamp) {
+    const have = this.pics.get(code);
+    if (have && (have.stamp === stamp || Date.now() - have.at < 600000)) return have.pics; // a board being worked on changes every minute
+    const now = { stamp, at: Date.now(), pics: this.findPics(code, stamp) };
+    this.pics.set(code, now); now.pics.catch(() => this.pics.delete(code));
+    return now.pics;
+  },
+  async findPics(code, stamp) {
+    const store = window.caches ? await caches.open('constellation-covers').catch(() => null) : null, url = '/covers/' + code;
+    const kept = store && await store.match(url).then(r => r && r.json()).catch(() => null);
+    if (kept && kept.stamp === stamp) return kept.pics;
+    const room = Live.db.ref('rooms/' + code), pages = Object.entries((await room.child('boards').once('value')).val() || {}).sort((a, b) => (a[1].order || 0) - (b[1].order || 0));
+    const pics = [];
+    for (const [page] of pages.slice(0, 4)) {
+      if (pics.length > 2) break;
+      (await room.child('imageLibrary/' + page).limitToFirst(3 - pics.length).once('value')).forEach(s => { const v = s.val(); if (v && v.thumbnail) pics.push(v.thumbnail); });
+    }
+    if (store && pics.length) store.put(url, new Response(JSON.stringify({ stamp, pics }))).catch(() => {});
+    return pics;
+  }
+};
+Home.el.addEventListener('mousedown', () => { listPressed = true; }); // other people's changes wait until the click is over
+Home.el.addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  if (btn.dataset.open) { openEntry(btn.dataset.open); return; }
+  const id = btn.closest('.home-group').dataset.group;
+  if (!Home.all.delete(id)) Home.all.add(id);
+  Home.render();
+});
+
 // ── previous and next, while the list is hidden: the neighbours in the same folder; inside a shared board with pages, its pages come first ──
 let steps = [null, null];
 function renderSteps() {
@@ -1766,7 +1916,7 @@ function addBoard(folderId) {
   boards.push(b);
   activeBoardId = b.id;
   restoreBoard(b);
-  setView('board'); showWhole();
+  Home.opened('b:' + b.id); setView('board'); showWhole();
   renderTabs();
   saveToStorage();
 }
@@ -1860,6 +2010,7 @@ async function addImportedBoards(added) {
   boards.push(...added);
   activeBoardId = added[added.length - 1].id;
   restoreBoard(added[added.length - 1]);
+  if (view === 'home') setView('board');
   showWhole(); pickedKey = 'b:' + activeBoardId;
   renderTabs(); saveToStorage();
   boardsList.querySelector('.board-tab.active')?.scrollIntoView({ block: 'nearest' });
@@ -3021,6 +3172,7 @@ function rememberRoom(code) {
     list.unshift({ code, at: Date.now() });
     localStorage.setItem(RECENT_ROOMS_KEY, JSON.stringify(list.slice(0, 6)));
   } catch(e) {}
+  Home.opened('s:' + code);
 }
 function recentRooms() { try { return JSON.parse(localStorage.getItem(RECENT_ROOMS_KEY) || '[]'); } catch(e) { return []; } }
 function cleanName(str, max) { return String(str || '').replace(/\s+/g, ' ').trim().slice(0, max); }
@@ -3123,11 +3275,9 @@ function renderShareModal(joinOnly) {
   if ($('share-copy')) $('share-copy').addEventListener('click', e => copyText(Live.shareUrl(Live.code), e.target));
   if ($('share-copy-code')) $('share-copy-code').addEventListener('click', e => copyText(Live.code, e.target));
 
-  if ($('share-leave')) $('share-leave').addEventListener('click', async () => {
+  if ($('share-leave')) $('share-leave').addEventListener('click', () => {
     closeShareModal();
-    if (phone()) { showContents(); return; }
-    if (Live.pushTimers.size) await Live.settled();
-    Live.leave(); showWhole();
+    showContents();
   });
   const createBtn = $('share-create');
   if (createBtn) createBtn.addEventListener('click', () => { closeShareModal(); openRoomForm('share'); });
@@ -3291,17 +3441,16 @@ setInterval(() => { if (Shared.state === 'ok') renderSoon(); }, 600000); // Toda
 // BOOT
 // ════════════════════════════════════════════════
 // Boards load asynchronously; until they are in, the page is inert so nothing can be edited or saved over them.
-const bootParts = ['boards-panel', 'board-bar', 'stage'].map(id => document.getElementById(id));
+const bootParts = ['boards-panel', 'home', 'board-bar', 'stage'].map(id => document.getElementById(id));
 bootParts.forEach(el => { el.inert = true; });
 const linkCode = (params => params.get('board') || params.get('room'))(new URLSearchParams(location.search));
-if (linkCode) document.body.dataset.view = view = 'board'; // a link goes straight to its board, on a phone too
+if (linkCode) document.body.dataset.view = view = 'board'; // a link goes straight to its board
 const booted = (async function boot() {
   if (typeof Library === 'undefined') throw new Error('image-library.js did not load.');
   const state = await Store.load();
   activeBoardId = useWorkspace(state);
   restoreBoard(boards.find(b => b.id === activeBoardId));
   setBoardsOpen(sidePref());
-  if (!linkCode) showWhole();
   renderTabs();
   updateLiveUI();
   Library.init();
