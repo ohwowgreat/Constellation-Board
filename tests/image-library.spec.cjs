@@ -57,10 +57,10 @@ const seed = {
     assert.equal(await page.locator('#library-preview-image').getAttribute('src'), sourceA, 'preview fetches full source');
     await page.locator('#library-preview-close').click();
     fs.mkdirSync('/tmp/constellation-review', { recursive: true });
-    const buttonColor = await page.locator('#library-create').evaluate(el => getComputedStyle(el).color);
-    assert.equal(buttonColor, 'rgb(255, 255, 255)', 'creation button uses a readable foreground on its dark ground');
-    await page.locator('#library-create').hover();
-    assert.equal(await page.locator('#library-create').evaluate(el => getComputedStyle(el).color), buttonColor, 'hover retains the readable foreground');
+    const buttonColor = await page.locator('#library-add').evaluate(el => getComputedStyle(el).color);
+    assert.equal(buttonColor, 'rgb(255, 255, 255)', 'the main button uses a readable foreground on its dark ground');
+    await page.locator('#library-add').hover();
+    assert.equal(await page.locator('#library-add').evaluate(el => getComputedStyle(el).color), buttonColor, 'hover retains the readable foreground');
     await page.mouse.move(0, 0);
     if (process.env.CAPTURE_REVIEW) await page.screenshot({ path: '/tmp/constellation-review/desktop.png', fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -68,7 +68,7 @@ const seed = {
     assert.equal(await page.evaluate(() => document.getElementById('image-library').scrollWidth > document.getElementById('image-library').clientWidth), false, 'mobile gallery has no horizontal overflow');
     await page.setViewportSize({ width: 1440, height: 1000 });
 
-    await page.getByRole('button', { name: 'Create master board', exact: true }).click();
+    await page.getByRole('button', { name: 'New board from selection', exact: true }).click();
     await page.locator('#library-master-name').fill('Class synthesis');
     await page.locator('#library-master-names').fill('Whole class');
     await page.locator('#library-master-submit').click();
