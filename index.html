@@ -5,220 +5,265 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Constellation Board</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- EB Garamond is the interface. DM Sans and DM Mono are the typefaces of text on boards. -->
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=EB+Garamond:ital,wght@0,400..600;1,400..600&display=swap" rel="stylesheet">
+<!-- Geist is the interface, as on the class's courses site; the name is set in Georgia. DM Sans and DM Mono are the typefaces of text on boards. -->
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&family=Geist:wght@400..700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <!-- Shared boards (class collaboration). Config lives in firebase-config.js -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 <script src="firebase-config.js"></script>
-<script src="image-library.js?v=20261225-2"></script>
-<link rel="stylesheet" href="image-library.css?v=20261225-2">
+<script src="image-library.js?v=20261226-3"></script>
+<link rel="stylesheet" href="image-library.css?v=20261226-3">
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  /* plaster and paper: the ground holds lists and tools, the page holds the work */
-  --bg: #F0EEEA; --surface: #fff; --surface2: #fff;
-  --border: #DEDAD4; --border-hover: #8A857D; --page-edge: #DAD6CF; --line: #E9E6E1; --soft: #B0ABA3;
-  --text: #2A2826; --text-muted: #625E58; --hov: rgba(42,40,38,0.05); --press: rgba(42,40,38,0.08);
-  --accent: #2A2826; --accent-dim: rgba(42,40,38,0.07); --bad: #8E2F35; --focus: #5C6F8C;
-  --float: 0 0 0 1px rgba(42,40,38,0.07), 0 12px 36px rgba(42,40,38,0.15);
-  --print: 0 1px 2px rgba(42,40,38,0.2);
-  --gutter: 32px; --list: 316px;
-  --sans: 'EB Garamond', 'Songti SC', 'Noto Serif SC', Georgia, serif;
+  /* Colours and typefaces of the class's courses site: warm paper, wheat for the list, sage for folders, one brick red for "chosen" and "do this". */
+  --bg: #FDFBF7; --nav: #F4EFE6; --surface: #fff;
+  --border: #DED5C6; --border-hover: #8C8271; --line: #E9E2D6; --soft: #8C8271;
+  --text: #27231E; --text-muted: #665F53; --hov: #F6F2EA; --nav-hov: #ECE4D6;
+  --accent: #953E23; --accent-hover: #7F3219; --accent-dim: #F5E8DF; --chosen: #803318; --bad: #A32F35; --focus: #953E23;
+  --sage: #E6EEE2; --sage-hov: #DBE6D6; --green: #284F36; --leaf: #3F6046; --live: #3F7A4E;
+  --float: 0 12px 36px rgba(64,39,18,0.16), 0 0 0 1px rgba(64,39,18,0.07);
+  --print: none;
+  --list: 372px; --rad: 8px;
+  --sans: 'Geist', 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', Arial, sans-serif;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 html { color-scheme: light; }
-body { font: 400 18px/1.4 var(--sans); background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; -webkit-font-smoothing: antialiased; }
+body { font: 400 15px/1.6 var(--sans); letter-spacing: 0.008em; font-variant-numeric: lining-nums; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 1.5px solid var(--focus); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 12px; top: -80px; z-index: 200; padding: 12px 18px; border-radius: var(--rad); background: var(--accent); color: #fff; }
+.skip:focus { top: 12px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-button { font: 400 17px/1.2 var(--sans); min-height: 44px; padding: 0 12px; border: none; border-radius: 3px; background: transparent; color: var(--text); cursor: pointer; white-space: nowrap; touch-action: manipulation; transition: background 140ms ease, transform 120ms cubic-bezier(0.23, 1, 0.32, 1); }
-button:active { transform: scale(0.98); }
-button:disabled { opacity: 0.45; cursor: default; transform: none; }
-button.primary { background: var(--text); color: #fff; padding: 0 20px; }
-button.line { box-shadow: inset 0 0 0 1px var(--border-hover); padding: 0 24px; }
-button.icon-only { display: inline-grid; place-items: center; width: 44px; padding: 0; }
-button[aria-expanded="true"].icon-only { background: var(--press); }
-#labels-btn[aria-pressed="false"] svg { opacity: 0.4; }
+button { font: 540 15px/1.3 var(--sans); letter-spacing: inherit; min-height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--rad); background: transparent; color: var(--text); cursor: pointer; white-space: nowrap; touch-action: manipulation; transition: background-color 140ms ease, transform 140ms var(--ease); }
+button:active { transform: scale(0.97); }
+button:disabled { opacity: 0.55; cursor: default; transform: none; }
+button.primary { background: var(--accent); color: #fff; padding: 0 16px; }
+button.line { background: var(--nav); }
+button.icon-only { display: inline-grid; place-items: center; width: 44px; padding: 0; flex: none; }
+.with-icon { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+button[aria-expanded="true"]:not(.folder-toggle, #boards-btn) { background: var(--accent-dim); color: var(--chosen); }
 @media (hover: hover) and (pointer: fine) {
   button:hover { background: var(--hov); }
-  button.primary:hover { background: #45413D; }
+  button.line:hover { background: var(--nav-hov); }
+  button.primary:hover { background: var(--accent-hover); }
 }
-svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
 .danger { color: var(--bad); }
-input[type="text"], input[type="search"] { font: 400 18px/1.3 var(--sans); color: var(--text); }
+input[type="text"], input[type="search"] { font: 400 15px/1.3 var(--sans); letter-spacing: inherit; color: var(--text); }
 input::placeholder { color: var(--text-muted); opacity: 1; }
+h1, h2, h3 { text-wrap: balance; }
 
 /* ── NOTICE (storage problems) ── */
-#notice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 6px var(--gutter); background: #F6E4E2; color: #5E1F24; line-height: 1.4; flex-shrink: 0; }
+#notice { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 6px 24px; background: #F8E4E0; color: #74242A; flex-shrink: 0; }
 #notice-actions { display: flex; gap: 8px; }
-#notice-actions button { color: inherit; box-shadow: inset 0 0 0 1px rgba(94,31,36,0.5); }
+#notice-actions button { color: inherit; border-color: currentColor; }
 
-/* ── TOP BAR: one row for Contents, another for an open board ── */
-#board-bar { flex-shrink: 0; position: relative; z-index: 30; }
-body[data-view="find"] .board-only, body[data-view="board"] .find-only { display: none !important; }
-.bar-find { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 14px var(--gutter) 12px; }
-.app-title { font-size: 24px; line-height: 1.2; font-weight: 400; flex: 1 0 auto; }
-#boards-search-wrap { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; max-width: 330px; padding: 0 8px; box-shadow: 0 1px 0 var(--soft); color: var(--text-muted); }
-#boards-search-wrap:focus-within { box-shadow: 0 1.5px 0 var(--focus); }
-#boards-search { flex: 1; min-width: 0; height: 44px; border: none; outline: none; background: transparent; -webkit-appearance: none; appearance: none; }
-#boards-search::-webkit-search-cancel-button { cursor: pointer; }
-.bar-find .bar-btns { display: flex; margin-right: -12px; }
-.bar-board { display: grid; grid-template-columns: 1fr minmax(0, auto) 1fr; align-items: center; padding: 10px var(--gutter) 8px; }
-.bar-left { display: flex; margin-left: -12px; }
-.bar-right { display: flex; justify-content: flex-end; align-items: center; margin-right: -12px; }
-.with-icon { display: inline-flex; align-items: center; gap: 10px; }
-.bar-mid { text-align: center; min-width: 0; }
-#board-title { min-width: 44px; min-height: 30px; max-width: 100%; padding: 0 10px; font-size: 25px; line-height: 30px; overflow: hidden; text-overflow: ellipsis; }
-#board-sub { display: flex; justify-content: center; gap: 14px; min-height: 20px; font-size: 16px; line-height: 20px; color: var(--text-muted); white-space: nowrap; overflow: hidden; }
-#board-sub:empty { display: none; }
-#board-sub i { overflow: hidden; text-overflow: ellipsis; }
-#live-status { font-size: 16px; padding: 0 6px; white-space: nowrap; }
+/* ── ONE SCREEN: the list of boards, and the open board beside it ── */
+#shell { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+#main { position: relative; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
+#stage { display: flex; flex: 1; min-height: 0; position: relative; }
+/* Hidden, never removed: items are saved by measuring them, so the board keeps its layout behind the library. */
+body.library #stage { position: absolute; inset: 0; visibility: hidden; }
+body.library #board-bar, body.full #board-bar, body.full #boards-panel, body.full #zoom, body.full #steps { display: none; }
+
+/* ── THE OPEN BOARD'S BAR: its name and place, its tools, sharing ── */
+#board-bar { flex-shrink: 0; position: relative; z-index: 30; display: flex; align-items: center; gap: 8px; min-height: 92px; padding: 12px 20px 12px 16px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.bar-mid { flex: 1; min-width: 0; padding-left: 4px; }
+.bar-mid h2 { font: inherit; }
+#board-title { display: block; max-width: 100%; min-width: 44px; min-height: 32px; margin-left: -7px; padding: 0 7px; font-size: 21px; line-height: 32px; font-weight: 600; letter-spacing: -0.012em; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+#board-sub { display: flex; align-items: center; gap: 0 16px; margin-top: 1px; min-height: 30px; font-size: 14.5px; line-height: 30px; color: var(--text-muted); white-space: nowrap; }
+#board-sub > * { overflow: hidden; text-overflow: ellipsis; }
+#board-sub > :empty { display: none; }
+#board-place { position: relative; display: inline-flex; align-items: center; gap: 7px; flex: 0 1 auto; min-width: 44px; min-height: 30px; margin-left: -7px; padding: 0 7px; font-size: inherit; font-weight: 400; color: inherit; overflow: visible; }
+#board-place.none { flex-shrink: 0; }
+#board-place::after { content: ''; position: absolute; inset: -4px 0 -10px; }
+#board-place span { overflow: hidden; text-overflow: ellipsis; }
+#board-place svg.i { width: 16px; height: 16px; color: var(--leaf); }
+#board-place svg.i:last-child { width: 13px; height: 13px; color: inherit; transform: rotate(90deg); }
+#live-status { flex: none; font-weight: 600; color: var(--green); }
 #live-status.offline { color: var(--bad); }
+#toolbar { display: flex; flex: none; margin-right: 12px; }
+.tool { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 84px; height: 66px; padding: 0 8px; font-size: 14px; }
+.tool[aria-pressed="true"] { background: var(--accent-dim); color: var(--chosen); }
+#share-btn { flex: none; }
+#boards-btn svg:last-child { display: none; }
 
 /* ── POPOVERS AND MENUS ── */
-.pop { position: absolute; z-index: 40; padding: 6px; background: var(--surface); border-radius: 4px; box-shadow: var(--float); }
-.pop button { display: block; width: 100%; text-align: left; }
-.pop hr, #board-menu hr { border: none; border-top: 1px solid var(--line); margin: 6px 0; }
-#actions-pop { right: 20px; top: 100%; min-width: 240px; }
-#aspect-btn { display: flex !important; align-items: center; justify-content: space-between; gap: 20px; }
-.tick { width: 26px; height: 16px; border-radius: 8px; background: var(--soft); position: relative; transition: background 140ms ease; }
-.tick::after { content: ''; position: absolute; left: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: transform 140ms ease; }
-#aspect-btn[aria-checked="true"] .tick { background: var(--text); } #aspect-btn[aria-checked="true"] .tick::after { transform: translateX(10px); }
-#count { padding: 8px 12px 6px; font-size: 16px; font-style: italic; color: var(--text-muted); }
+.pop, #board-menu { background: var(--surface); border-radius: 12px; box-shadow: var(--float); transition: opacity 160ms var(--ease), transform 160ms var(--ease); }
+@starting-style { .pop, #board-menu { opacity: 0; transform: scale(0.97); } }
+.pop { position: absolute; z-index: 40; top: calc(100% - 4px); padding: 8px; }
+.pop hr, #board-menu hr { border: none; border-top: 1px solid var(--border); margin: 8px 0; }
+#actions-pop { right: 20px; width: 270px; max-height: calc(100dvh - 110px); overflow-y: auto; transform-origin: 90% 0; }
+#actions-pop > button { display: block; width: 100%; padding: 0 12px; text-align: left; font-weight: 400; }
+#actions-pop > #aspect-btn { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.tick { width: 34px; height: 20px; border-radius: 10px; background: var(--soft); position: relative; transition: background 140ms ease; }
+.tick::after { content: ''; position: absolute; left: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform 140ms ease; }
+#aspect-btn[aria-checked="true"] .tick { background: var(--accent); } #aspect-btn[aria-checked="true"] .tick::after { transform: translateX(14px); }
+#count, .keys { padding: 6px 12px 2px; font-size: 14px; color: var(--text-muted); }
+.keys { padding-bottom: 8px; line-height: 1.55; }
+.keys b { color: var(--text); font-weight: 600; }
 #count:empty { display: none; }
-#board-menu { position: fixed; z-index: 90; min-width: 210px; max-width: 290px; max-height: min(480px, calc(100vh - 16px)); overflow-y: auto; padding: 6px; background: var(--surface); border-radius: 4px; box-shadow: var(--float); }
-#board-menu button { display: block; width: 100%; min-height: 40px; text-align: left; overflow: hidden; text-overflow: ellipsis; }
-#board-menu .menu-label { padding: 6px 12px 2px; font-size: 16px; font-style: italic; color: var(--text-muted); }
-@media (hover: none) { #board-menu button { min-height: 44px; } }
+#board-menu { position: fixed; z-index: 90; width: 320px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; padding: 8px; }
+#board-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 12px; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+#board-menu .slot { width: 18px; flex: none; color: var(--leaf); }
+#board-menu svg.i { width: 18px; height: 18px; }
+#board-menu .menu-text { flex: 1; min-width: 0; }
+#board-menu .menu-label { padding: 8px 12px 4px; font-size: 14px; color: var(--text-muted); }
+#lib-pop { width: min(420px, calc(100vw - 32px)); padding: 16px; }
+.lib-top { display: flex; gap: 8px; margin-bottom: 12px; }
+.lib-top input { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--border-hover); border-radius: var(--rad); background: #fff; -webkit-appearance: none; appearance: none; }
+#lib-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; max-height: min(340px, 45vh); overflow: auto; margin: -4px; padding: 4px; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+#lib-grid button { min-height: 0; aspect-ratio: 1; padding: 0; border: none; border-radius: 3px; overflow: hidden; background: var(--nav); }
+#lib-grid img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#lib-msg { color: var(--text-muted); } #lib-msg:empty { display: none; }
+#lib-all { width: 100%; margin-top: 12px; }
 
-/* ── STAGE ── */
-#stage { display: flex; flex: 1; min-height: 0; position: relative; }
-
-/* ── BOARDS LIST (private and shared boards, pins, folders): the Contents page, and beside an open board ── */
-#boards-panel { display: none; flex-direction: column; width: var(--list); flex-shrink: 0; min-height: 0; position: relative; z-index: 1; margin-right: -1px; }
+/* ── BOARDS LIST: private and shared boards, pins, folders ── */
+#boards-panel { display: none; flex-direction: column; width: var(--list); flex-shrink: 0; min-height: 0; background: var(--nav); }
 #boards-panel.on { display: flex; }
-body[data-view="find"] #boards-panel { width: 364px; }
-#boards-list { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 12px; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
-#boards-panel svg.i { width: 18px; height: 18px; }
-.board-group { padding-bottom: 14px; }
-.board-group-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 calc(var(--gutter) + 1px) 0 var(--gutter); margin-right: 1px; background: var(--bg); font-size: 17px; font-style: italic; color: var(--text-muted); }
-.board-group-head::before { content: ''; position: absolute; left: var(--gutter); right: var(--gutter); top: 0; border-top: 1px solid var(--border); }
-#boards-panel .pinned-mark { width: 14px; height: 14px; fill: currentColor; }
-.folder-toggle { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; min-height: 40px; margin-left: -8px; padding: 0 8px; font-size: 17px; font-style: italic; color: inherit; text-align: left; }
-.folder-name { white-space: normal; line-height: 1.3; }
-.folder-count { font-size: 15px; font-style: normal; }
-.folder-count, .folder-toggle .chevron { display: none; }
+#boards-top { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px 8px; padding: 22px 24px 18px; }
+.app-title { font: 400 22px/1.4 Georgia, 'Times New Roman', serif; letter-spacing: -0.012em; white-space: nowrap; }
+#library-btn { margin-right: -10px; padding: 0 10px; font-size: 14px; }
+#boards-search-wrap { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 12px; border: 1px solid var(--border-hover); border-radius: var(--rad); background: var(--surface); color: var(--text-muted); }
+#boards-search-wrap:focus-within { outline: 3px solid var(--focus); outline-offset: 0; }
+#boards-search { flex: 1; min-width: 0; height: 42px; border: none; outline: none; background: transparent; -webkit-appearance: none; appearance: none; text-overflow: ellipsis; }
+#boards-search::-webkit-search-cancel-button { cursor: pointer; }
+#boards-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 10px 24px; scrollbar-width: thin; scrollbar-color: var(--soft) transparent; }
+#boards-list button:hover { background: none; }
+.board-group { border-radius: var(--rad); }
+.board-group-head { position: relative; display: flex; align-items: center; min-height: 44px; }
+.board-group-head h2 { flex: 1; min-width: 0; font: 600 15px/1.5 var(--sans); }
+h2.plain { padding: 0 14px; }
+.folders-head { padding: 14px 0 4px; }
+#boards-list .quiet { display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 14px; }
+#boards-list .quiet svg.i { width: 18px; height: 18px; }
+#boards-list .shared-tools .quiet { gap: 6px; padding: 0 6px; }
+.folder-toggle { display: flex; align-items: center; gap: 9px; width: 100%; padding: 0 14px; font-weight: 600; text-align: left; white-space: normal; }
+.folder-toggle:active { transform: none; }
+.folder-name { min-width: 0; overflow-wrap: anywhere; }
+.folder-count { font-size: 14px; font-weight: 540; font-variant-numeric: tabular-nums; }
+#boards-list .chevron { width: 16px; height: 16px; transition: transform 160ms var(--ease); }
 .folder-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
-.folder-toggle[aria-expanded="false"] .chevron, .folder-toggle[aria-expanded="false"] .folder-count, .folder-toggle:focus-visible .chevron { display: block; }
-#boards-panel .icon-btn { display: grid; place-items: center; width: 34px; min-height: 0; height: 36px; padding: 0; color: var(--text-muted); flex-shrink: 0; }
-.board-group-head .icon-btn { position: absolute; right: calc(var(--gutter) - 8px); top: 2px; background: var(--bg); opacity: 0; transition: opacity 140ms ease; }
-.board-group-head:hover .icon-btn, .board-group-head:focus-within .icon-btn, .board-group-head .new-shared-btn { opacity: 1; }
-#boards-panel .more-btn:hover, #boards-panel .new-shared-btn:hover, #boards-panel .pin-btn:hover { color: var(--text); }
-.board-empty, .rooms-msg { font-size: 17px; line-height: 1.4; color: var(--text-muted); padding: 2px var(--gutter) 6px; }
-.rooms-msg button { margin: 4px 0 0 -12px; color: var(--text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
-.board-tab { position: relative; display: flex; align-items: center; min-height: 44px; color: var(--text); }
-.board-tab-name { display: block; flex: 1; min-width: 0; align-self: stretch; min-height: 44px; padding: 6px 0 6px var(--gutter); border-radius: 0; text-align: left; overflow: hidden; }
+/* Folders and the groups under Shared are the filled bars of the list. */
+.band { margin-bottom: 8px; }
+.band .board-group-head { min-height: 48px; border-radius: var(--rad); background: var(--sage); color: var(--green); }
+.band .folder-toggle { min-height: 48px; padding: 9px 42px 9px 11px; font-size: 14.5px; line-height: 1.4; letter-spacing: -0.002em; color: inherit; }
+.band .folder-toggle svg.i:not(.chevron) { width: 18px; height: 18px; }
+.band .folder-name { flex: 1; }
+.band .folder-count { position: absolute; right: 0; top: 0; bottom: 0; width: 44px; display: grid; place-items: center; }
+.band .rows { padding: 4px 0 6px; }
+.board-section { padding-top: 12px; }
+.board-section .folder-count { color: var(--text-muted); }
+.board-section .chevron { width: 14px; height: 14px; color: var(--text-muted); }
+.icon-btn { display: grid; place-items: center; width: 44px; padding: 0; color: var(--text-muted); }
+.icon-btn svg.i { width: 18px; height: 18px; }
+#boards-list .more-btn { position: absolute; right: 1px; top: 50%; margin-top: -22px; opacity: 0; }
+.band .more-btn { color: inherit; }
+.more-btn:focus-visible, .board-tab:hover .more-btn, .board-tab.active .more-btn, .board-group-head:hover .more-btn, .menu-open .more-btn { opacity: 1 !important; }
+.board-group-head:hover .folder-count, .board-group-head:has(.more-btn:focus-visible) .folder-count, .board-group-head.menu-open .folder-count,
+.board-tab:not(.active):hover .row-side, .board-tab:not(.active):has(.more-btn:focus-visible) .row-side, .board-tab:not(.active).menu-open .row-side { visibility: hidden; }
+.board-section .board-group-head .folder-count { visibility: visible !important; }
+.shared-tools { display: flex; flex-wrap: wrap; justify-content: space-between; padding: 0 8px; }
+.name-field { display: flex; align-items: center; gap: 4px; min-height: 48px; margin-bottom: 8px; padding: 0 2px 0 12px; border-radius: var(--rad); background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--leaf); color: var(--green); }
+.name-field svg.i { width: 18px; height: 18px; }
+.name-field label { flex: 1; min-width: 0; }
+.name-field input { width: 100%; height: 42px; padding: 0 6px; border: none; outline: none; background: transparent; }
+.name-field:focus-within:has(input:focus) { box-shadow: inset 0 0 0 2.5px var(--leaf); }
+.name-field button { padding: 0 10px; font-size: 14px; }
+.board-empty, .rooms-msg { padding: 8px 14px 12px; font-size: 14px; color: var(--text-muted); }
+.band .board-empty { padding-left: 38px; }
+.rooms-msg { padding-top: 20px; font-size: 15px; }
+.list-sort { display: flex; align-items: center; gap: 4px; padding: 0 14px 6px; font-size: 14px; color: var(--text-muted); }
+.list-sort select { height: 36px; padding: 0 4px; border: none; border-radius: 6px; background: transparent; color: var(--text); font: 540 14px var(--sans); cursor: pointer; }
+/* boards about the same thing, under what they share */
+.band .topic { flex: 1; min-width: 0; font: inherit; }
+.band .topic .folder-count { color: inherit; }
+.board-tab-name, .folder-toggle { border: 0; }
+.board-tab { position: relative; border-radius: var(--rad); color: var(--text); }
+.board-tab-name { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 11px 14px; line-height: 1.5; text-align: left; white-space: normal; }
 .board-tab-name:active { transform: none; }
-.row-name, .row-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row-name { font-size: 22px; line-height: 28px; }
-.row-sub { font-size: 16px; line-height: 20px; font-style: italic; color: var(--text-muted); margin-top: -2px; }
-.row-sub .board-tab-place + .row-names::before { content: ', '; }
-.row-side { display: flex; align-items: center; gap: 8px; padding: 0 var(--gutter) 0 10px; font-size: 16px; color: var(--text-muted); white-space: nowrap; }
-.row-online { font-variant-numeric: tabular-nums; color: var(--text); }
-.row-online::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; vertical-align: 2px; }
-.row-tools { position: absolute; right: calc(var(--gutter) - 9px); top: 0; bottom: 0; display: flex; align-items: center; opacity: 0; transition: opacity 140ms ease; }
-.board-tab:hover .row-tools, .board-tab:focus-within .row-tools, .board-tab.menu-open .row-tools { opacity: 1; }
-.board-tab:hover .row-side, .board-tab:focus-within .row-side, .board-tab.menu-open .row-side { visibility: hidden; }
-#boards-panel .pin-btn[aria-pressed="true"] { color: var(--text); }
-#boards-panel .pin-btn[aria-pressed="true"] svg, #preview-pin[aria-pressed="true"] svg { fill: currentColor; }
-/* the chosen board turns to paper and runs into the page beside it */
-.board-tab.active { background: var(--surface); }
-@media (hover: hover) and (pointer: fine) { .board-tab:not(.active):hover { background: var(--hov); } .board-tab-name:hover { background: transparent; } }
-.board-tab.page { min-height: 40px; }
-.board-tab.page .board-tab-name { padding-left: calc(var(--gutter) + 18px); }
-.board-tab.page .row-name { font-size: 18px; line-height: 26px; }
-@media (hover: none) {
-  #boards-panel .icon-btn { width: 44px; height: 44px; }
-  .row-tools { display: none; }
-  .board-tab.active .row-tools { display: flex; opacity: 1; }
-  .board-tab.active .row-side { visibility: hidden; }
-  .board-group-head .icon-btn { opacity: 1; right: calc(var(--gutter) - 12px); top: -2px; background: none; }
-  .board-group-head .folder-toggle { padding-right: 36px; }
+.band .board-tab-name { padding-left: 38px; }
+.row-text { flex: 1; min-width: 0; }
+.row-lead, .row-sub { display: block; overflow-wrap: anywhere; }
+.row-lead { font-size: 16px; font-weight: 560; }
+.row-sub { margin-top: 3px; font-size: 14px; font-weight: 400; color: var(--text-muted); }
+.row-side { display: inline-flex; align-items: center; gap: 10px; flex: none; font-size: 14px; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+.row-side svg.i { width: 16px; height: 16px; }
+.row-online { display: inline-flex; align-items: center; gap: 8px; font-weight: 540; color: var(--text); }
+.row-online::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--live); }
+@media (hover: hover) and (pointer: fine) {
+  .board-tab:not(.active):hover, .board-group:not(.board-folder) > .board-group-head .folder-toggle:hover, #boards-list .quiet:hover, #boards-list .icon-btn:hover { background: var(--nav-hov) !important; }
+  .band .board-group-head:hover { background: var(--sage-hov); }
 }
-#boards-panel :focus-visible { outline-offset: -2px; }
-#boards-foot { display: flex; flex-shrink: 0; gap: 4px; margin: 0 calc(var(--gutter) - 12px) 8px; }
-#boards-foot button { color: var(--text-muted); }
+/* the open board: white, with the courses site's brick bar */
+.board-tab.active { background: linear-gradient(90deg, var(--accent) 4px, var(--surface) 4px); box-shadow: 0 1px 3px rgba(64,39,18,0.12); color: var(--chosen); }
+.board-tab.active .board-tab-name { padding-right: 46px; color: inherit; }
+.board-tab.active .row-online { color: inherit; }
+.board-tab.page .board-tab-name { min-height: 44px; padding: 8px 46px 8px 34px; }
+.band .board-tab.page .board-tab-name { padding-left: 58px; }
+.board-tab.page .row-lead { font-size: 15px; font-weight: 400; }
+.board-tab.page.active { background: none; box-shadow: none; }
+.board-tab.page.active .row-lead { font-weight: 600; }
+.board-tab.page.active .row-lead::before { content: '✓ '; }
+#boards-list :focus-visible { outline-offset: -3px; }
+#boards-foot { display: flex; flex-shrink: 0; gap: 10px; padding: 14px 24px 20px; border-top: 1px solid var(--border); }
+#boards-foot button:hover { background: var(--nav-hov); }
+#add-board-btn, #boards-foot #add-board-btn:hover { flex: 1; background: var(--surface); }
 .dragging { opacity: 0.4; }
-.drop-before { box-shadow: 0 -2px 0 var(--focus); z-index: 3; }
-.drop-after { box-shadow: 0 2px 0 var(--focus); z-index: 3; }
-.drop-into { background: var(--accent-dim); }
+.drop-before { box-shadow: 0 -3px 0 var(--accent) !important; z-index: 3; }
+.drop-after { box-shadow: 0 3px 0 var(--accent) !important; z-index: 3; }
+.drop-into { box-shadow: 0 0 0 2px var(--accent) !important; }
+.board-tab.drop-into { background: var(--accent-dim); }
+@media (hover: none), (max-width: 900px) {
+  #boards-list .more-btn { opacity: 1; }
+  .board-tab-name { padding-right: 46px; }
+  .board-tab .row-side, .board-group-head .folder-count { visibility: visible !important; }
+  .band .folder-toggle { padding-right: 78px; } .band .folder-count { right: 38px; width: 36px; }
+  .list-sort select { height: 44px; }
+}
+@media (pointer: coarse) { input[type="text"], input[type="search"], .list-sort select { font-size: 16px !important; } } /* smaller, and an iPad zooms the page in */
 
-/* ── CONTENTS: the chosen board, as a plate ── */
-#preview { flex: 1; min-width: 0; display: flex; flex-direction: column; margin: 0 var(--gutter) var(--gutter) 0; background: var(--surface); box-shadow: inset 0 0 0 1px var(--page-edge); }
-body[data-view="board"] #preview { display: none; }
-#preview-pics { flex: 1; min-height: 0; margin: 36px 44px; container-type: size; display: grid; place-items: center; }
-#preview-open { position: relative; display: block; min-height: 0; padding: 0; width: min(100cqw, 100cqh * var(--r)); aspect-ratio: var(--r); }
-#preview-open:hover, #preview-open:active { background: none; transform: none; }
-#preview-open { container-type: inline-size; }
-#preview-open span.text { background: none; box-shadow: none; line-height: 1.5; text-align: left; white-space: pre-wrap; font-family: 'DM Sans', sans-serif; }
-#preview-open span { position: absolute; overflow: hidden; box-shadow: var(--print); background: var(--line); }
-#preview-open img { display: block; width: 100%; height: 100%; object-fit: cover; }
-#preview-msg { max-width: 34ch; text-align: center; font-style: italic; color: var(--text-muted); }
-#preview-works { display: none; margin: 0 24px; padding: 14px 0 16px; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.35; }
-#preview-works h3 { font-size: 17px; font-weight: 400; font-style: italic; color: var(--text-muted); margin-bottom: 4px; }
-#preview-works li { list-style: none; padding: 4px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.preview-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 0 44px; padding: 18px 0 22px; border-top: 1px solid var(--line); }
-.preview-text { flex: 1 1 230px; min-width: 0; }
-#preview-name { font-size: 36px; line-height: 1.12; font-weight: 400; letter-spacing: -0.01em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-#preview-sub { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 3px; font-size: 17px; line-height: 1.35; color: var(--text-muted); }
-.preview-btns { display: flex; gap: 8px; }
-
-/* ── THE OPEN BOARD ── */
-#page { flex: 1; min-width: 0; position: relative; margin: 0 var(--gutter); }
-body.side #page { margin-left: 0; }
-#page::after { content: ''; position: absolute; inset: 0; z-index: 3; box-shadow: inset 0 0 0 1px var(--page-edge); pointer-events: none; }
-/* Hidden, never removed: items are saved by measuring them, so the board must keep its layout behind Contents. */
-body[data-view="find"] #page { position: absolute; inset: 0; margin: 0; visibility: hidden; }
+/* ── THE BOARD ── */
+#page { flex: 1; min-width: 0; position: relative; }
 #canvas { position: absolute; inset: 0; overflow: hidden; background: #fff; touch-action: none; overscroll-behavior: contain; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 #canvas.panning, #canvas.panning * { cursor: grabbing; }
 /* The world has no size of its own: it is an origin that is panned and zoomed with a transform.
    Nodes can sit at any coordinate, negative included, so the board extends in every direction. */
 #world { position: absolute; top: 0; left: 0; width: 0; height: 0; transform-origin: 0 0; --inv: 1; --cap: 14px; }
-.over-page { position: absolute; z-index: 4; background: var(--surface); box-shadow: var(--float); }
+.over-page { position: absolute; z-index: 4; border-radius: var(--rad); background: var(--surface); }
+#fit-back-btn, #full-exit-btn { box-shadow: var(--float); }
 #fit-back-btn { left: 50%; bottom: 20px; transform: translateX(-50%); }
 #full-exit-btn { right: 12px; top: 12px; }
 body:not(.full) #full-exit-btn { display: none; }
-body.full #board-bar, body.full #toolbar, body.full #boards-panel, body.full #page::after { display: none; }
-body.full #page { margin: 0; }
+#zoom, #steps { display: flex; align-items: center; bottom: 14px; }
+#zoom { right: 16px; }
+#zoom-readout { min-width: 56px; padding: 0 4px; text-align: center; font-variant-numeric: tabular-nums; }
+/* With the list hidden, the neighbouring boards stay one press away. */
+#steps { left: 16px; max-width: calc(100% - 300px); }
+body.side #steps, #steps:not(:has(button:not([hidden]))) { display: none; }
+#steps button { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; }
+#steps span { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
 #pdf-stage { position: fixed; left: 0; top: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 #drop-hint { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity 0.2s; z-index: 1; }
-#drop-hint p { max-width: 30ch; text-align: center; font-style: italic; color: #CFCBC4; }
+#drop-hint p { max-width: 34ch; text-align: center; font-size: 16px; color: #DAD6CF; }
 #canvas.light-bg #drop-hint p { color: var(--text-muted); }
-#drop-hover-overlay { display: none; position: absolute; inset: 10px; border: 1.5px dashed currentColor; color: #CFCBC4; pointer-events: none; z-index: 1000; }
-#canvas.light-bg #drop-hover-overlay { color: var(--text-muted); }
+#drop-hover-overlay { display: none; position: absolute; inset: 10px; border: 1.5px dashed currentColor; border-radius: 12px; color: #CFCBC4; pointer-events: none; z-index: 1000; }
+#canvas.light-bg #drop-hover-overlay { color: var(--accent); }
 #canvas.drag-over #drop-hover-overlay { display: block; }
-
-/* ── TOOLS ── */
-#toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px var(--gutter) 10px; flex-shrink: 0; position: relative; z-index: 30; }
-body[data-view="find"] #toolbar { display: none; }
-.step { display: flex; min-width: 0; margin-left: -12px; }
-.step.next { justify-content: flex-end; margin: 0 -12px 0 0; }
-.step button { display: inline-flex; align-items: center; gap: 10px; min-width: 0; max-width: 100%; font-size: 18px; }
-.step span { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
-.flip { transform: scaleX(-1); }
-.tools { display: flex; align-items: center; }
-.tools .rule { width: 1px; height: 22px; margin: 0 12px; background: var(--soft); opacity: 0.7; }
-#zoom-readout { min-width: 58px; padding: 0 4px; text-align: center; font-variant-numeric: tabular-nums; }
-#bg-pop { left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; }
-#swatches { display: flex; }
+#swatches { display: flex; gap: 4px; }
+#bg-pop { display: flex; align-items: center; }
 #swatches .swatch { display: grid; place-items: center; width: 44px; padding: 0; }
-.swatch::before { content: ''; width: 26px; height: 26px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(42,40,38,0.22); }
-.swatch.active::before { outline: 1.5px solid var(--text); outline-offset: 3px; }
-.custom-color { width: 28px; height: 28px; padding: 0; border: 1px solid var(--border-hover); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
+.swatch::before { content: ''; width: 30px; height: 30px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px var(--border); }
+.swatch.active::before { box-shadow: 0 0 0 1px var(--border), 0 0 0 3px #fff, 0 0 0 5px var(--accent); }
+.custom-color { width: 30px; height: 30px; padding: 0; border: 1px solid var(--border-hover); border-radius: 50%; background: none; cursor: pointer; overflow: hidden; }
 .custom-color::-webkit-color-swatch-wrapper { padding: 0; } .custom-color::-webkit-color-swatch { border: none; }
-#bg-pop .custom-color { margin: 0 8px; }
+#bg-pop .custom-color { width: 44px; height: 44px; padding: 7px; border: 0; border-radius: var(--rad); }
+#bg-pop .custom-color::-webkit-color-swatch { border: 1px solid var(--border-hover); border-radius: 50%; }
+#bg-pop .custom-color::-moz-color-swatch { border: 1px solid var(--border-hover); border-radius: 50%; }
 
 /* ── NODES ── */
 .canvas-node { position: absolute; user-select: none; -webkit-user-select: none; cursor: grab; }
@@ -230,7 +275,7 @@ body[data-view="find"] #toolbar { display: none; }
 .resize-handle.tr { top: -14px; right: -14px; cursor: nesw-resize; }
 .resize-handle.bl { bottom: -14px; left: -14px; cursor: nesw-resize; }
 .resize-handle.br { bottom: -14px; right: -14px; cursor: nwse-resize; }
-.resize-handle.br::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: #fff; border: 2px solid #2A2826; box-shadow: 0 0 0 1.5px #fff; }
+.resize-handle.br::after { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: #fff; border: 2.5px solid var(--text); box-shadow: 0 0 0 1.5px #fff; }
 @media (pointer: coarse) {
   .resize-handle.br { width: 44px; height: 44px; right: -22px; bottom: -22px; }
   .resize-handle.br::after { inset: 15px; }
@@ -238,215 +283,176 @@ body[data-view="find"] #toolbar { display: none; }
 }
 .canvas-node.tight.selected .resize-handle:not(.br) { display: none; }
 
-.action-bar, .text-format-bar { position: absolute; left: 0; top: 0; display: none; align-items: center; transform: scale(var(--inv)); transform-origin: 0 0; padding: 4px; background: #fff; color: var(--text); border-radius: 4px; box-shadow: var(--float); white-space: nowrap; z-index: 20; cursor: default; }
+.action-bar, .text-format-bar { position: absolute; left: 0; top: 0; display: none; align-items: center; transform: scale(var(--inv)); transform-origin: 0 0; padding: 6px; background: #fff; color: var(--text); border-radius: 12px; box-shadow: var(--float); white-space: nowrap; z-index: 20; font-family: var(--sans); cursor: default; }
 .canvas-node.selected .action-bar, .canvas-node.selected .text-format-bar { display: flex; }
 #world.moving .action-bar, #world.moving .text-format-bar, .bar-away { visibility: hidden; }
-.cap-inp { width: 190px; height: 44px; padding: 0 10px; border: none; background: transparent; outline: none; text-overflow: ellipsis; -webkit-user-select: text; user-select: text; }
-.cap-inp:focus { box-shadow: inset 0 -1.5px 0 var(--focus); }
+.cap-inp { width: 200px; height: 44px; margin: 0 4px; padding: 0 10px; border: 1px solid var(--border-hover); border-radius: 6px; background: #fff; text-overflow: ellipsis; -webkit-user-select: text; user-select: text; }
+.cap-inp:focus { outline: 3px solid var(--focus); outline-offset: -1px; }
 .size-readout { position: absolute; left: 50%; top: 50%; padding: 3px 9px; border-radius: 3px; background: rgba(42,40,38,0.82); color: #fff; font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translate(-50%, -50%) scale(var(--inv)); pointer-events: none; display: none; }
 #world.sizing .selected .size-readout { display: block; }
 
 .img-node .img-inner { width: 100%; height: 100%; position: relative; }
 .img-frame { width: 100%; height: 100%; overflow: hidden; box-shadow: var(--print); }
-.img-node.selected .img-frame { outline: calc(1.5px * var(--inv)) solid #2A2826; outline-offset: calc(3px * var(--inv)); }
+.img-node.selected .img-frame { outline: calc(2px * var(--inv)) solid var(--text); outline-offset: calc(3px * var(--inv)); }
 .img-frame img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
-.img-label { position: absolute; top: 100%; left: 0; right: 0; padding-top: 7px; font-size: var(--cap, 14px); line-height: 1.3; color: #CFCBC4; overflow: hidden; overflow-wrap: anywhere; display: none; cursor: text; }
+.img-label { position: absolute; top: 100%; left: 0; right: 0; padding-top: 7px; font-size: var(--cap, 14px); line-height: 1.3; color: #DAD6CF; overflow: hidden; overflow-wrap: anywhere; display: none; cursor: text; }
 .labels-on .img-label { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .img-label[contenteditable="true"] { display: block; -webkit-user-select: text; user-select: text; outline: none; }
 /* light backgrounds: dark captions and rings, so they stay readable */
-.light-bg .img-label { color: #4A4743; }
+.light-bg .img-label { color: #3B3834; }
 #canvas:not(.light-bg) .img-node.selected .img-frame { outline-color: #fff; }
-#canvas.light-bg .text-content:empty::before { color: rgba(0,0,0,0.45); }
+#canvas.light-bg .text-content:empty::before { color: rgba(0,0,0,0.62); }
 
 .text-node { min-width: 100px; }
-.text-border { width: 100%; min-height: 40px; border: 1.5px solid transparent; position: relative; }
-.text-node.selected .text-border { border-color: #2A2826; }
+.canvas-node:focus { outline: none; }
+.canvas-node:focus-visible { outline: calc(3px * var(--inv)) dashed var(--accent); outline-offset: calc(3px * var(--inv)); box-shadow: 0 0 0 calc(3px * var(--inv)) #fff; }
+.text-border { width: 100%; min-height: 44px; border: 1.5px solid transparent; position: relative; }
+.text-node.selected .text-border { border-color: var(--text); }
 #canvas:not(.light-bg) .text-node.selected .text-border { border-color: #fff; }
 /* Text keeps the typeface it was written in; the redesign must not reflow anyone's board. */
 .text-content { width: 100%; min-height: 36px; padding: 8px 10px; outline: none; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 400; color: #e8e8e8; line-height: 1.5; word-break: break-word; white-space: pre-wrap; cursor: text; background: transparent; border: none; display: block; -webkit-user-select: text; user-select: text; }
-.text-content:empty::before { content: attr(data-placeholder); color: rgba(255,255,255,0.5); pointer-events: none; }
+.text-content:empty::before { content: attr(data-placeholder); color: rgba(255,255,255,0.72); pointer-events: none; }
 .text-format-bar { gap: 2px; }
-.text-format-bar select { height: 40px; padding: 0 6px; border: none; border-radius: 3px; background: transparent; color: var(--text); font: 400 17px var(--sans); cursor: pointer; }
+.text-format-bar select { height: 44px; margin-right: 4px; padding: 0 6px; border: 1px solid var(--border-hover); border-radius: 6px; background: #fff; color: var(--text); font: 400 15px var(--sans); cursor: pointer; }
 .text-format-bar .custom-color { margin: 0 6px; }
 .text-format-bar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 
 .bg-color-inp { display: none; } .text-format-bar:has(.bg-toggle-btn.active) .bg-color-inp { display: block; }
 .fmt-btn { min-width: 40px; padding: 0 8px; }
-.fmt-btn.active { background: var(--press); }
+.fmt-btn.active { background: var(--accent-dim); color: var(--chosen); }
 
 /* ── DIALOGS ── */
-#modal-overlay, #share-overlay, #room-overlay { display: none; position: fixed; inset: 0; background: rgba(42,40,38,0.32); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+#modal-overlay, #share-overlay, #room-overlay { display: none; position: fixed; inset: 0; background: rgba(39,35,30,0.36); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
 #modal-overlay.open, #share-overlay.open, #room-overlay.open { display: flex; }
-#modal, #share-modal, #room-modal { width: 400px; max-width: 100%; max-height: 100%; overflow-y: auto; padding: 26px 30px 22px; background: var(--surface); border-radius: 4px; box-shadow: var(--float); }
-#share-modal { width: 470px; }
-#modal h3, #share-modal h3, #room-modal h3 { font-size: 25px; line-height: 1.2; font-weight: 400; margin-bottom: 12px; }
-#modal input[type="text"], #share-modal input[type="text"], #room-modal input[type="text"] { width: 100%; height: 44px; padding: 0 2px; border: none; border-radius: 0; background: transparent; box-shadow: 0 1px 0 var(--border-hover); outline: none; margin-bottom: 20px; }
-#modal input[type="text"]:focus, #share-modal input[type="text"]:focus, #room-modal input[type="text"]:focus { box-shadow: 0 1.5px 0 var(--focus); }
+/* Sharing hangs from the Share button, so the board stays in sight. */
+#share-overlay.hang { align-items: flex-start; justify-content: flex-end; padding: 82px 20px 16px; background: transparent; }
+#modal, #share-modal, #room-modal { width: 420px; max-width: 100%; max-height: 100%; overflow-y: auto; padding: 24px; background: var(--surface); border-radius: 12px; box-shadow: var(--float); }
+#share-overlay.hang #share-modal { width: 348px; padding: 20px; }
+#modal h2, #share-modal h2, #room-modal h2 { font: 600 20px/1.35 var(--sans); letter-spacing: -0.012em; margin-bottom: 10px; }
+#share-overlay.hang h2 { font-size: 16px; margin-bottom: 4px; }
+#modal input[type="text"], #share-modal input[type="text"], #room-modal input[type="text"] { width: 100%; height: 44px; margin: 6px 0 18px; padding: 0 14px; border: 1px solid var(--border-hover); border-radius: var(--rad); background: var(--surface); }
+#modal input[type="text"]:focus, #share-modal input[type="text"]:focus, #room-modal input[type="text"]:focus { outline: 3px solid var(--focus); outline-offset: -1px; }
+#modal label, #room-modal label, #share-modal label { display: block; font-weight: 560; }
 .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
-#share-modal p, #room-modal p { font-size: 17px; line-height: 1.45; color: var(--text-muted); margin-bottom: 14px; }
-#room-modal label { display: block; font-size: 17px; font-style: italic; color: var(--text-muted); }
-.share-error { color: var(--bad); font-size: 17px; min-height: 24px; }
-#share-modal .share-section { padding: 16px 0; border-top: 1px solid var(--line); }
-#share-modal .share-section.first { border-top: none; padding-top: 0; }
-#share-modal h4 { font-size: 19px; font-weight: 400; margin-bottom: 4px; }
-#share-modal .row { display: flex; gap: 8px; align-items: center; }
-#share-modal .row input[type="text"] { margin-bottom: 0; flex: 1; letter-spacing: 0.12em; text-transform: uppercase; }
-#share-modal .big-code { font-size: 46px; line-height: 1.2; letter-spacing: 0.2em; margin-right: -0.2em; text-align: center; padding: 4px 0; font-variant-numeric: lining-nums; user-select: all; }
-#share-modal .share-link { font-size: 17px; padding: 10px 12px; background: var(--bg); border-radius: 3px; word-break: break-all; user-select: all; margin: 10px 0; }
-#share-modal ol { font-size: 17px; line-height: 1.5; color: var(--text-muted); padding-left: 20px; margin-bottom: 12px; }
-code { font: 0.86em ui-monospace, Menlo, monospace; color: var(--text); background: var(--bg); padding: 1px 5px; border-radius: 3px; }
+#share-modal p, #room-modal p { color: var(--text-muted); margin-bottom: 16px; }
+.share-error { color: var(--bad); min-height: 24px; }
+#share-modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+#share-modal .row { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+#share-modal .row input[type="text"] { margin: 0; flex: 1; min-width: 0; letter-spacing: 0.12em; text-transform: uppercase; }
+#share-modal .row.head { justify-content: space-between; margin: 0 -8px 0 0; }
+#share-modal .big-code { flex: 1; font-size: 27px; line-height: 1.2; font-weight: 540; letter-spacing: 0.06em; user-select: all; }
+#share-modal .share-link { font-size: 14px; line-height: 1.5; padding: 10px 12px; background: var(--nav); border-radius: 6px; word-break: break-all; user-select: all; margin: 12px 0; }
+#share-modal .wide { width: 100%; }
+#share-modal .leave { display: block; width: calc(100% + 24px); margin: 0 -12px -8px; padding: 0 12px; text-align: left; }
+#share-modal ol { color: var(--text-muted); padding-left: 20px; margin-bottom: 14px; }
+code { font: 0.86em ui-monospace, Menlo, monospace; color: var(--text); background: var(--nav); padding: 1px 5px; border-radius: 3px; }
 #share-modal .recent { display: flex; flex-wrap: wrap; gap: 6px; }
-#share-modal .recent button { box-shadow: inset 0 0 0 1px var(--border); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#share-modal .recent button { background: var(--nav); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 #share-modal a { color: inherit; }
+#share-modal hr { border: none; border-top: 1px solid var(--border); margin: 16px 0 12px; }
+#share-modal .share-who { margin: 14px 0 0; }
+#share-modal .share-section { margin-bottom: 8px; }
 #file-input, #import-input { display: none; }
-#toast { position: fixed; left: 50%; bottom: 84px; z-index: 120; transform: translateX(-50%); padding: 10px 18px; background: var(--text); color: #fff; border-radius: 4px; font-size: 17px; opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
-#toast.on { opacity: 1; }
+#toast { position: fixed; left: 50%; bottom: 84px; z-index: 120; transform: translate(-50%, 8px); max-width: calc(100vw - 32px); padding: 12px 18px; background: var(--text); color: #fff; border-radius: var(--rad); font-weight: 540; opacity: 0; pointer-events: none; transition: opacity 200ms ease, transform 260ms var(--ease); }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
 
-/* ── iPAD AND NARROW WINDOWS: the list slides over the board instead of squeezing it ── */
-@media (max-width: 1000px) {
-  :root { --gutter: 20px; --list: 284px; }
-  body[data-view="find"] #boards-panel { width: 284px; }
-  #preview { margin: 0 16px 16px 0; }
-  #preview-pics { margin: 24px; }
-  .preview-foot { margin: 0 24px; }
-  #page, body.side #page { margin: 0 16px; }
-  .row-name { font-size: 20px; }
-  body[data-view="board"] #boards-panel { position: absolute; left: 0; top: 0; bottom: 0; z-index: 8; background: var(--bg); box-shadow: 1px 0 0 var(--page-edge), 16px 0 36px -12px rgba(42,40,38,0.18); clip-path: inset(0 -48px 0 0); }
+/* ── SMALLER SCREENS ── */
+@media (max-width: 1240px) { :root { --list: 340px; } .tool { min-width: 72px; padding: 0 6px; } #toolbar { margin-right: 4px; } }
+@media (max-width: 1120px) { :root { --list: 320px; } #board-place { display: none; } #boards-top { padding: 18px 18px 14px; } #boards-foot { padding: 12px 18px 16px; } .tool { min-width: 64px; padding: 0 3px; } #board-bar { gap: 4px; padding-right: 12px; } #share-btn svg { display: none; } }
+/* iPad upright, and narrow windows: the board on top, the list under it in two columns */
+@media (max-width: 900px) and (min-width: 641px) and (min-height: 501px) {
+  #shell { flex-direction: column-reverse; }
+  #boards-panel { width: auto; height: 46%; border-top: 1px solid var(--border); }
+  body.library #boards-panel { height: 34%; }
+  #boards-top { grid-template-columns: auto 1fr auto; gap: 20px; padding: 20px 24px 14px; }
+  #boards-search-wrap { grid-column: 2; grid-row: 1; } #library-btn { grid-column: 3; }
+  #boards-inner { columns: 2; column-gap: 12px; }
+  .board-group:not(.board-section), .board-tab, .name-field { break-inside: avoid; } .board-group-head { break-after: avoid; }
+  #boards-inner > :first-child { padding-top: 0; }
+  #board-place { display: inline-flex; } .tool { min-width: 76px; } #share-btn svg { display: block; }
 }
-@media (max-width: 1000px) and (min-height: 900px) { #preview-works:not(:empty) { display: block; } }
-@media (max-width: 860px) { .tools .rule { margin: 0 4px; } .step span { max-width: 10ch; } }
-/* Phones: no plate, a tap opens the board */
-@media (max-width: 640px) {
-  :root { --gutter: 16px; --list: 86vw; }
-  body[data-view="find"] #boards-panel { width: 100%; margin: 0; }
-  #preview { display: none; }
-  .bar-find { gap: 0 12px; padding-top: 8px; } #boards-search-wrap { order: 3; flex: 1 1 100%; max-width: none; }
-  .bar-find button { padding: 0 8px; }
-  #contents-btn span, #live-status:not(.offline), .step span { display: none; }
-  #page, body.side #page { margin: 0; }
-  #board-title { font-size: 20px; }
-  .bar-board { grid-template-columns: auto minmax(0, 1fr) auto; padding: 4px 12px; }
-  #toolbar { display: flex; justify-content: center; gap: 0; padding: 4px; } .step { margin: 0 !important; }
-  .step button, .tools button { padding: 0 4px; } .tools .rule { display: none; } button.icon-only { width: 38px; } .tools #zoom-out-btn, .tools #zoom-in-btn { display: none; }
+/* Phones: the list alone, a tap opens the board */
+@media (max-width: 640px), (max-width: 900px) and (max-height: 500px) {
+  :root { --list: 100%; }
+  body[data-view="find"]:not(.library) #main { position: absolute; inset: 0; visibility: hidden; }
+  body.library #boards-panel { display: none; }
+  #board-bar { flex-wrap: wrap; min-height: 0; padding: 8px 8px 4px; gap: 0 4px; }
+  #toolbar { order: 9; flex: 1 1 100%; margin: 0; } .tool { flex: 1; min-width: 0; height: 56px; gap: 5px; }
+  #board-title { font-size: 18px; } #board-sub { gap: 0 10px; font-size: 14px; }
+  #boards-btn svg:first-child { display: none; } #boards-btn svg:last-child { display: block; }
+  #steps, #zoom > :is(#zoom-out-btn, #zoom-readout, #zoom-in-btn) { display: none; }
+  .pop { max-width: calc(100vw - 16px); } #actions-pop { right: 8px; } #share-overlay.hang { padding: 64px 8px 8px; }
+  #swatches { gap: 0; }
 }
+@media (max-height: 520px) { #board-bar { min-height: 0; padding-top: 4px; padding-bottom: 4px; } .tool { height: 52px; gap: 3px; } #boards-top { padding-top: 10px; padding-bottom: 8px; gap: 6px 8px; } #boards-foot { padding: 6px 18px; } }
+@media (forced-colors: active) { .board-tab.active { forced-color-adjust: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0.01ms !important; } button:active { transform: none; } }
 </style>
 </head>
-<body data-view="find">
+<body data-view="board">
+<a class="skip" href="#stage" id="skip-link">Skip the list of boards</a>
 <div id="notice" role="alert" hidden><span id="notice-text"></span><span id="notice-actions"></span></div>
 
-<!-- TOP BAR: Contents (the list of boards), or the open board -->
-<header id="board-bar">
-  <div class="bar-find find-only">
-    <h1 class="app-title">Constellation Board</h1>
-    <label id="boards-search-wrap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21"/></svg><input type="search" id="boards-search" placeholder="Find a board or a person" aria-label="Find a board or a person" autocomplete="off"></label>
-    <div class="bar-btns">
-      <button id="library-btn" aria-controls="image-library" aria-expanded="false" title="Every image on the shared boards">Library</button>
-      <button id="import-btn" title="Add boards from a file">Import</button>
-      <button id="add-board-btn">New board</button>
-    </div>
-  </div>
-  <div class="bar-board board-only">
-    <div class="bar-left">
-      <button id="boards-btn" class="icon-only" aria-controls="boards-panel" aria-expanded="false" aria-label="Boards list" title="Boards list"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.5 5v14"/></svg></button>
-      <button id="contents-btn" class="with-icon" title="Back to all boards"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>Contents</span></button>
-    </div>
-    <div class="bar-mid">
-      <button id="board-title" title="Rename this board"></button>
-      <div id="board-sub"></div>
-    </div>
-    <div class="bar-right">
-      <span id="live-status" role="status"></span>
-      <button id="share-btn" title="Work on this board with others">Share</button>
-      <button id="full-btn" class="icon-only" aria-label="Full screen" title="Full screen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-5.5 5.5M10 19H5v-5M5 19l5.5-5.5"/></svg></button>
-      <button id="more-btn" class="icon-only" aria-expanded="false" aria-controls="actions-pop" aria-label="Board actions" title="Board actions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></svg></button>
-    </div>
-    <div id="actions-pop" class="pop" hidden>
-      <button id="rename-btn">Rename</button>
-      <button id="duplicate-board-btn">Duplicate</button>
-      <button id="aspect-btn" role="switch" aria-checked="false" title="Resizing an image keeps its proportions">Keep proportions<span class="tick" aria-hidden="true"></span></button>
-      <hr>
-      <button id="export-pdf-btn">Export PDF</button>
-      <button id="export-board-btn">Export JSON</button>
-      <button id="export-workspace-btn">Export All</button>
-      <button id="open-library-btn">Image library</button>
-      <hr>
-      <button class="danger" id="clear-btn">Clear board</button>
-      <div id="count"></div>
-    </div>
-  </div>
-</header>
-
-<div id="stage">
-<!-- BOARDS LIST: private and shared boards, with pins and folders. It fills Contents, and can sit beside an open board. -->
+<!-- ONE SCREEN: the list of boards, and the open board beside it. On a phone the list comes first and a tap opens a board. -->
+<div id="shell">
+<!-- BOARDS LIST: private and shared boards, with pins and folders -->
 <nav id="boards-panel" aria-label="Boards">
+  <div id="boards-top">
+    <h1 class="app-title">Constellation Board</h1>
+    <button id="library-btn" aria-controls="image-library" aria-expanded="false" class="with-icon" title="Every image on the shared boards"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.2v.1"/></svg>Library</button>
+    <label id="boards-search-wrap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.2 16.2L21 21"/></svg><input type="search" id="boards-search" placeholder="Find a board or a person" aria-label="Find a board or a person" autocomplete="off"></label>
+  </div>
   <div id="boards-list"></div>
   <div id="boards-foot">
-    <button id="add-folder-btn">New folder</button>
-    <button id="code-btn" title="Open a shared board with its code">Enter a code</button>
+    <button id="add-board-btn" class="with-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New board</button>
+    <button id="import-btn" class="with-icon" title="Add boards from a file"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>Import</button>
   </div>
 </nav>
 
-<!-- CONTENTS: the board chosen in the list -->
-<main id="preview" class="find-only" aria-label="Chosen board">
-  <div id="preview-pics"><p id="preview-msg"></p><button id="preview-open"></button></div>
-  <div id="preview-works"></div>
-  <div class="preview-foot">
-    <div class="preview-text"><h2 id="preview-name"></h2><p id="preview-sub"></p></div>
-    <div class="preview-btns">
-      <button id="preview-pin" class="icon-only" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l-.8 6 3.3 3.5H6.5L9.8 10zM12 13.5V21"/></svg></button>
-      <button id="preview-go" class="line">Open board</button>
+<main id="main">
+<!-- THE OPEN BOARD: its name and place, its tools, sharing -->
+<header id="board-bar">
+  <button id="boards-btn" class="icon-only" aria-controls="boards-panel" aria-expanded="false" aria-label="List of boards" title="Show or hide the list of boards"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM9.5 5v14"/></svg><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="bar-mid">
+    <h2><button id="board-title" title="Rename this board"></button></h2>
+    <div id="board-sub">
+      <button id="board-place" aria-haspopup="menu" title="Move this board to a folder"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 18.5v-13h6l2 2.5h9v10.5z"/></svg><span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span id="board-about"></span>
+      <span id="live-status" role="status"></span>
     </div>
   </div>
-</main>
-
-<div id="page">
-  <div id="canvas">
-    <div id="world"></div>
-    <div id="drop-hover-overlay"></div>
-    <div id="drop-hint"><p>Drop images here, or add images and text below.</p></div>
+  <div id="toolbar" role="group" aria-label="Board tools">
+    <button id="upload-btn" class="tool" aria-expanded="false" aria-controls="lib-pop" title="Add images"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.2v.1"/></svg>Images</button>
+    <button id="text-btn" class="tool" title="Add a text box"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9.5 19h5"/></svg>Text</button>
+    <button id="bg-btn" class="tool" aria-expanded="false" aria-controls="bg-pop" title="Background colour"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16"/></svg>Colour</button>
+    <button id="labels-btn" class="tool" aria-pressed="true" title="Show or hide captions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h9"/></svg>Captions</button>
   </div>
-  <button id="fit-back-btn" class="over-page" hidden>Back to the images</button>
-  <button id="full-exit-btn" class="over-page icon-only" aria-label="Leave full screen" title="Leave full screen (Esc)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5v4.5H19M14.5 9.5L20 4M9.5 19v-4.5H5M9.5 14.5L4 20"/></svg></button>
-</div>
-
-<section id="image-library" aria-labelledby="library-title" hidden>
-  <header class="library-head">
-    <div><h2 id="library-title">Image library</h2><p>Gather images from shared boards into a new master board.</p></div>
-    <button id="library-close">Close</button>
-  </header>
-  <div class="library-filters">
-    <label class="library-search">Search images<input id="library-search" type="search" placeholder="Image label or board name" autocomplete="off"></label>
-    <label>Shared board<select id="library-room"><option value="">All shared boards</option></select></label>
-    <label>Page<select id="library-board"><option value="">All pages</option></select></label>
-    <button id="library-refresh">Refresh</button>
+  <button id="share-btn" class="primary with-icon" title="Work on this board with others"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M8.5 11H5v9.5h14V11h-3.5"/></svg>Share</button>
+  <button id="more-btn" class="icon-only" aria-expanded="false" aria-controls="actions-pop" aria-label="More board actions" title="Rename, copy, export, clear"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></svg></button>
+  <div id="actions-pop" class="pop" hidden>
+    <button id="rename-btn">Rename</button>
+    <button id="duplicate-board-btn">Duplicate</button>
+    <button id="open-library-btn">Image library</button>
+    <button id="aspect-btn" role="switch" aria-checked="false" title="Resizing an image keeps its proportions">Keep proportions<span class="tick" aria-hidden="true"></span></button>
+    <hr>
+    <button id="export-pdf-btn">Export PDF</button>
+    <button id="export-board-btn">Export JSON</button>
+    <button id="export-workspace-btn">Export All</button>
+    <hr>
+    <button class="danger" id="clear-btn">Clear board</button>
+    <div id="count"></div>
+    <p class="keys" id="keys-help">With the keyboard: <b>Tab</b> goes from item to item, the <b>arrow keys</b> move it, <b>+</b> and <b>−</b> resize it, <b>Enter</b> edits it, <b>Delete</b> removes it.</p>
   </div>
-  <p id="library-status" role="status" aria-live="polite"></p>
-  <div id="library-gallery" aria-busy="false"></div>
-  <footer class="library-footer">
-    <span id="library-selected" role="status" aria-live="polite">0 selected</span>
-    <button id="library-clear" disabled>Clear selection</button>
-    <button class="primary" id="library-create" disabled>Create master board</button>
-  </footer>
-</section>
-</div>
-
-<!-- TOOLS -->
-<footer id="toolbar">
-  <div class="step prev"><button id="prev-btn" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button></div>
-  <div class="tools">
-    <button id="upload-btn" class="icon-only" aria-label="Add images" title="Add images"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.2v.1"/></svg></button>
-    <button id="text-btn" class="icon-only" aria-label="Add text" title="Add text"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6V5h14v1M12 5v14M9.5 19h5"/></svg></button>
-    <button id="bg-btn" class="icon-only" aria-expanded="false" aria-controls="bg-pop" aria-label="Background colour" title="Background colour"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 0 0 16zM12 4a8 8 0 0 1 0 16"/></svg></button>
-    <button id="labels-btn" class="icon-only" aria-pressed="true" aria-label="Captions" title="Show or hide captions"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h9"/></svg></button>
-    <span class="rule"></span>
-    <button id="zoom-out-btn" class="icon-only" aria-label="Zoom out" title="Zoom out (ctrl + minus)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
-    <button id="zoom-readout" title="Zoom to 100% (ctrl + 0)">100%</button>
-    <button id="zoom-in-btn" class="icon-only" aria-label="Zoom in" title="Zoom in (ctrl + plus)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-    <button id="zoom-fit-btn" class="icon-only" aria-label="Fit everything on screen" title="Fit everything on screen (ctrl + 1)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <div id="lib-pop" class="pop" role="group" aria-label="Add images" hidden>
+    <div class="lib-top">
+      <button id="device-btn" class="primary">From this device</button>
+      <input type="search" id="lib-search" placeholder="Search the library" aria-label="Search the image library" autocomplete="off">
+    </div>
+    <p id="lib-msg" role="status"></p>
+    <div id="lib-grid"></div>
+    <button id="lib-all" class="line">Open the image library</button>
   </div>
-  <div class="step next"><button id="next-btn" hidden><span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
-  <div id="bg-pop" class="pop" hidden>
+  <div id="bg-pop" class="pop" role="group" aria-label="Background colour" hidden>
     <div id="swatches">
       <button class="swatch" style="--c:#ffffff" data-color="#ffffff" aria-label="White"></button>
       <button class="swatch" style="--c:#f5f0e8" data-color="#f5f0e8" aria-label="Cream"></button>
@@ -457,7 +463,56 @@ code { font: 0.86em ui-monospace, Menlo, monospace; color: var(--text); backgrou
     </div>
     <input type="color" class="custom-color" id="custom-bg" value="#ffffff" aria-label="Another colour" title="Another colour">
   </div>
-</footer>
+</header>
+
+<div id="stage">
+<div id="page">
+  <div id="canvas">
+    <div id="world"></div>
+    <div id="drop-hover-overlay"></div>
+    <div id="drop-hint"><p>Drop images here, or use Images and Text above.</p></div>
+  </div>
+  <button id="fit-back-btn" class="over-page" hidden>Back to the images</button>
+  <button id="full-exit-btn" class="over-page icon-only" aria-label="Leave full screen" title="Leave full screen (Esc)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5v4.5H19M14.5 9.5L20 4M9.5 19v-4.5H5M9.5 14.5L4 20"/></svg></button>
+  <div id="steps" class="over-page" role="group" aria-label="Neighbouring boards">
+    <button id="prev-btn" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button>
+    <button id="next-btn" hidden><span></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div id="zoom" class="over-page" role="group" aria-label="View">
+    <button id="zoom-out-btn" class="icon-only" aria-label="Zoom out" title="Zoom out (ctrl + minus)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+    <button id="zoom-readout" title="Zoom to 100% (ctrl + 0)">100%</button>
+    <button id="zoom-in-btn" class="icon-only" aria-label="Zoom in" title="Zoom in (ctrl + plus)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button id="zoom-fit-btn" class="icon-only" aria-label="Fit everything on screen" title="Fit everything on screen (ctrl + 1)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <button id="full-btn" class="icon-only" aria-label="Full screen" title="Full screen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-5.5 5.5M10 19H5v-5M5 19l5.5-5.5"/></svg></button>
+  </div>
+</div>
+</div>
+
+<section id="image-library" aria-labelledby="library-title" hidden>
+  <header class="library-head">
+    <div><h2 id="library-title">Image library</h2><p>Every image on the shared boards. Select some, then add them to a board.</p></div>
+    <button id="library-close">Close</button>
+  </header>
+  <div class="library-filters">
+    <label class="library-search">Search images<input id="library-search" type="search" placeholder="Caption, board or person" autocomplete="off"></label>
+    <label>Shared board<select id="library-room"><option value="">All shared boards</option></select></label>
+    <label>Page<select id="library-board"><option value="">All pages</option></select></label>
+    <button id="library-refresh">Refresh</button>
+  </div>
+  <p id="library-status" role="status" aria-live="polite"></p>
+  <div id="library-gallery" aria-busy="false"></div>
+  <footer class="library-footer">
+    <span id="library-selected" role="status" aria-live="polite">0 selected</span>
+    <button id="library-clear" disabled>Clear selection</button>
+    <span id="library-note" role="status" aria-live="polite"></span>
+    <span class="library-actions">
+      <button id="library-create" class="line" disabled>New board from selection</button>
+      <button id="library-add" class="primary" disabled>Add to a board</button>
+    </span>
+  </footer>
+</section>
+</main>
+</div>
 <div id="toast" role="status"></div>
 
 <dialog id="library-preview" class="library-dialog" aria-labelledby="library-preview-title">
@@ -468,15 +523,24 @@ code { font: 0.86em ui-monospace, Menlo, monospace; color: var(--text); backgrou
 </dialog>
 <dialog id="library-master" class="library-dialog" aria-labelledby="library-master-title">
   <form id="library-master-form">
-    <h2 id="library-master-title">Create a master board</h2>
-    <p id="library-master-help">Selected images will be copied into a new shared board.</p>
+    <h2 id="library-master-title">New board from selection</h2>
+    <p id="library-master-help"></p>
     <label for="library-master-name">Board name</label>
     <input id="library-master-name" maxlength="80" required placeholder="e.g. Memory and place" autocomplete="off">
-    <label for="library-master-names">Who is working on it <span>(optional)</span></label>
-    <input id="library-master-names" maxlength="120" autocomplete="off">
+    <label class="library-check"><input id="library-master-shared" type="checkbox" checked>Share it with the class</label>
+    <div id="library-master-people">
+      <label for="library-master-names">Who is working on it <span>(optional)</span></label>
+      <input id="library-master-names" maxlength="120" autocomplete="off">
+    </div>
     <p id="library-master-error" role="alert"></p>
-    <div class="library-dialog-actions"><button type="button" id="library-master-cancel">Cancel</button><button type="submit" class="primary" id="library-master-submit">Create shared board</button></div>
+    <div class="library-dialog-actions"><button type="button" id="library-master-cancel">Cancel</button><button type="submit" class="primary" id="library-master-submit">Create board</button></div>
   </form>
+</dialog>
+<dialog id="library-add-dialog" class="library-dialog" aria-labelledby="library-add-title">
+  <div class="library-dialog-head"><h2 id="library-add-title">Add to a board</h2><button id="library-add-cancel">Cancel</button></div>
+  <input id="library-add-search" type="search" placeholder="Find a board or a person" aria-label="Find a board or a person" autocomplete="off">
+  <p id="library-add-status" role="alert"></p>
+  <div id="library-add-list"></div>
 </dialog>
 
 <input type="file" id="file-input" multiple accept="image/*">
@@ -486,31 +550,32 @@ code { font: 0.86em ui-monospace, Menlo, monospace; color: var(--text); backgrou
 
 <!-- RENAME MODAL -->
 <div id="modal-overlay">
-  <div id="modal">
-    <h3 id="modal-title">Rename board</h3>
-    <input type="text" id="modal-input" placeholder="Board name">
+  <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title">Rename board</h2>
+    <label for="modal-input" id="modal-label">Board name</label>
+    <input type="text" id="modal-input" autocomplete="off">
     <div class="modal-btns">
       <button id="modal-cancel">Cancel</button>
-      <button class="primary" id="modal-confirm">OK</button>
+      <button class="primary" id="modal-confirm">Save</button>
     </div>
   </div>
 </div>
 
 <!-- SHARE MODAL -->
 <div id="share-overlay">
-  <div id="share-modal"></div>
+  <div id="share-modal" role="dialog" aria-modal="true" aria-labelledby="share-title"></div>
 </div>
 
 <!-- SHARED BOARD DETAILS: its name and who is working on it -->
 <div id="room-overlay">
-  <div id="room-modal">
-    <h3 id="room-modal-title">New shared board</h3>
+  <div id="room-modal" role="dialog" aria-modal="true" aria-labelledby="room-modal-title">
+    <h2 id="room-modal-title">New shared board</h2>
     <p id="room-modal-help"></p>
     <label for="room-name-input">Board name</label>
     <input type="text" id="room-name-input" placeholder="e.g. Ruins and memory" maxlength="80" autocomplete="off">
     <label for="room-names-input">Who is working on it</label>
     <input type="text" id="room-names-input" placeholder="e.g. Ayşe, Bora" maxlength="120" autocomplete="off">
-    <div class="share-error" id="room-error"></div>
+    <div class="share-error" id="room-error" role="alert"></div>
     <div class="modal-btns">
       <button id="room-cancel">Cancel</button>
       <button class="primary" id="room-confirm">Create</button>
@@ -532,13 +597,48 @@ function uid() { return Date.now().toString(36) + Math.random().toString(36).sli
 // While a shared board is open, `boards` holds that shared board's pages; see privateBoards().
 let boards = [];
 // How this browser organises its list. None of it is sent to the shared database, so everyone keeps their own.
-let folders = [];               // [{ id, name, collapsed? }]
-let sharedRefs = [];            // shared boards that are pinned or filed: [{ code, name, names, pinned?, folderId? }]
+let folders = [];               // [{ id, name, collapsed?, unit? }]
+let unitsAdded = [];            // units that have had their folder here, so a deleted one stays away
+let sharedRefs = [];            // shared boards that are pinned or filed: [{ code, name, names, pinned?, folderId? }]; folderId 'none' keeps a board out of its unit's folder
 let entryOrder = [];            // 'b:<board id>' and 's:<code>' in display order
-let closedSections = new Set(); // 'mine' and/or 'shared' when collapsed
+let closedSections = new Set(); // 'mine', 'shared' and groups under Shared ('topic:…') when collapsed
 let activeBoardId = null;
 let liveMode = false; // true while a shared board is open (see SHARED BOARDS below)
 function privateBoards() { return liveMode ? localBoardsBackup || [] : boards; }
+
+// The units of the course. Each has a folder in every browser, and boards with a similar name are shown in it
+// unless someone has put them elsewhere. Nothing is written to a board for this.
+const UNITS = ['Food and Ethics', 'Narrative, Myth, and Allegory', 'Images, Mediation, and Modernity'];
+const nameWords = name => [...new Set(searchKey(name).replace(/\(.*?\)/g, ' ').split(/[^\p{L}\p{N}]+/u).filter(w => w && !['and', 'the', 'of', 'in'].includes(w)))];
+// The same word, give or take a plural or, in a long word, one wrong letter.
+function sameWord(a, b) {
+  a = a.replace(/s$/, ''); b = b.replace(/s$/, '');
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 6 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0; while (a[i] === b[i] && i < a.length) i++; while (a[a.length - 1 - j] === b[b.length - 1 - j] && j < Math.min(a.length, b.length) - i) j++;
+  return Math.max(a.length, b.length) - i - j <= 1;
+}
+// "Narrrative, Myth, Allegory", "Food" and "Animals & Ethics" belong to a unit: half of its words, and half of their own.
+function unitOf(name) {
+  const words = nameWords(name);
+  return UNITS.find(unit => {
+    const own = nameWords(unit), common = own.filter(w => words.some(x => sameWord(x, w))).length;
+    return common && common * 2 >= own.length && common * 2 >= words.length;
+  });
+}
+// Whether a board's name says nothing more than its folder does.
+function sameTitle(a, b) {
+  const x = nameWords(a), y = nameWords(b);
+  return !/\(/.test(a) && (topicOf(a) === topicOf(b) || x.length > 0 && x.length === y.length && x.every(w => y.some(v => sameWord(v, w))));
+}
+function unitFolder(name) { const unit = unitOf(name); return unit && folders.find(f => f.unit === unit); }
+function addUnitFolders() {
+  UNITS.filter(unit => !unitsAdded.includes(unit)).forEach(unit => {
+    const same = folders.find(f => !f.unit && sameTitle(f.name, unit)); // a folder made by hand is used as it is
+    if (same) same.unit = unit; else folders.push({ id: 'unit-' + topicOf(unit).replace(/ /g, '-'), name: unit, unit, collapsed: true });
+    unitsAdded.push(unit);
+  });
+}
 
 function defaultBoard(name = 'Board 1') {
   return { id: uid(), name, bg: '#ffffff', panX: 0, panY: 0, items: [] };
@@ -630,7 +730,7 @@ const Store = {
       contents: mine.map(b => ({ id: b.id, bg: b.bg, panX: panOf(b).x, panY: panOf(b).y, items: b.items || [] })),
       meta: {
         key: 'workspace', activeBoardId: liveMode ? localActiveBackup : activeBoardId, folders: folders.map(f => ({ ...f })),
-        shared: sharedRefs.map(r => ({ ...r })), order: [...entryOrder], closed: [...closedSections],
+        units: [...unitsAdded], shared: sharedRefs.map(r => ({ ...r })), order: [...entryOrder], closed: [...closedSections],
         boards: mine.map(b => ({ id: b.id, name: b.name, ...(b.pinned && { pinned: true }), ...(b.folderId && { folderId: b.folderId }) }))
       }
     };
@@ -669,8 +769,8 @@ const Store = {
   writeLocal({ contents, meta }) {
     const info = new Map(meta.boards.map(b => [b.id, b]));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(contents.map(b => ({ ...b, ...info.get(b.id) }))));
-    const { folders, shared, order, closed, activeBoardId } = meta;
-    localStorage.setItem(STORAGE_META_KEY, JSON.stringify({ folders, shared, order, closed, activeBoardId }));
+    const { folders, units, shared, order, closed, activeBoardId } = meta;
+    localStorage.setItem(STORAGE_META_KEY, JSON.stringify({ folders, units, shared, order, closed, activeBoardId }));
   },
 
   // Two tabs of the app share one set of boards: pick up what the other one saved.
@@ -698,11 +798,12 @@ function useWorkspace(state) {
   const mine = state && state.boards.length ? state.boards : [defaultBoard('Board 1')];
   if (liveMode) localBoardsBackup = mine; else boards = mine;
   state = state || {};
-  folders = state.folders || [];
+  folders = state.folders || []; unitsAdded = [...(state.units || [])];
   sharedRefs = (state.shared || []).filter(r => r && r.code);
   entryOrder = state.order || [];
   closedSections = new Set(state.closed || []);
-  const known = new Set(folders.map(f => f.id));
+  addUnitFolders();
+  const known = new Set(['none', ...folders.map(f => f.id)]);
   [...mine, ...sharedRefs].forEach(b => { if (b.folderId && !known.has(b.folderId)) delete b.folderId; });
   return mine.some(b => b.id === state.activeBoardId) ? state.activeBoardId : mine[0].id;
 }
@@ -868,6 +969,7 @@ function applyBoardBg(bg) {
 let localSaveTimer = null;
 function scheduleLocalSave() { clearTimeout(localSaveTimer); localSaveTimer = setTimeout(saveToStorage, 150); }
 function notifyNodeChanged(el, isNew) {
+  describe(el);
   if (liveMode) { Live.pushItem(el, isNew); return; }
   scheduleLocalSave();
 }
@@ -912,7 +1014,14 @@ const ICONS = {
   pin: 'M9 4h6l-.8 6 3.3 3.5H6.5L9.8 10zM12 13.5V21',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   chevron: 'M9 5l7 7-7 7',
+  folder: 'M3.5 18.5v-13h6l2 2.5h9v10.5z',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  people: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.4a3.5 3.5 0 0 1 0 6.3M18 14.4c2.2.8 3.5 2.8 3.5 5.6',
   plus: 'M12 5v14M5 12h14',
+  folderPlus: 'M3.5 18.5v-13h6l2 2.5h9v10.5zM12 11v5M9.5 13.5h5',
+  code: 'M9.5 4l-2 16M16.5 4l-2 16M4.5 9h16M3.5 15h16',
+  tick: 'M5 12.5l4.5 4.5L19 7.5',
+  close: 'M6 6l12 12M18 6L6 18',
   flip: 'M12 4v16M9 7l-5 10h5zM15 7l5 10h-5z',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13'
 };
@@ -952,18 +1061,61 @@ function entries() {
 }
 function homeOf(entry) { return entry.code ? 'shared' : 'mine'; }
 // 'pinned', a folder id, or the entry's home
-function whereIs(entry) { const r = entry.ref || {}; return r.pinned ? 'pinned' : (r.folderId || homeOf(entry)); }
-// A section as the list shows it: shared boards that are not filed go by date.
+function whereIs(entry) { return entry.ref && entry.ref.pinned ? 'pinned' : folderOf(entry)?.id || homeOf(entry); }
+// The folder it was put in, or else the one of its unit.
+function folderOf({ ref, name }) { return ref && ref.folderId ? folders.find(f => f.id === ref.folderId) : unitFolder(name); }
+function setFolder(entry, folderId) {
+  const ref = refOf(entry);
+  if (folderId) ref.folderId = folderId; else if (unitFolder(entry.name)) ref.folderId = 'none'; else delete ref.folderId;
+}
+// A section as the list shows it.
 function shownIn(where, all = entries()) {
   const list = all.filter(e => whereIs(e) === where);
-  return where === 'shared' ? list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)) : list;
+  return where === 'shared' ? sharedBlocks(list).flatMap(block => block.rows) : list;
+}
+
+// ── telling shared boards apart ──
+// Half a class names its board after the unit, so the list groups boards by what they are about and
+// leads with who made each one. "Food & Ethics", "food and ethics" and "Food and Ethics (New)" are one topic.
+const SORT_KEY = 'constellation_shared_sort';
+const SORTS = [['topic', 'Topic'], ['newest', 'Newest'], ['person', 'Person']];
+let sharedSort = (() => { try { const v = localStorage.getItem(SORT_KEY); return SORTS.some(o => o[0] === v) ? v : 'topic'; } catch(e) { return 'topic'; } })();
+function topicOf(name) { return searchKey(name).replace(/\(.*?\)/g, ' ').replace(/[&+]/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim() || searchKey(name); }
+function byTopic(rows) {
+  const topics = new Map();
+  rows.forEach(e => { const t = topicOf(e.name); topics.set(t, [...(topics.get(t) || []), e]); });
+  return topics;
+}
+// [{ title, rows, byPerson }]: a block without a title is simply part of the list
+function sharedBlocks(list) {
+  const rows = [...list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (sharedSort === 'person') return [{ rows: rows.sort((a, b) => (a.names || a.name).localeCompare(b.names || b.name, undefined, { sensitivity: 'base' })), byPerson: true }];
+  if (sharedSort === 'newest') {
+    const blocks = [];
+    rows.forEach(e => {
+      const title = timeName(e.updatedAt), last = blocks[blocks.length - 1];
+      if (last && last.title === title) last.rows.push(e); else blocks.push({ title, rows: [e] });
+    });
+    return blocks.length > 1 ? blocks : [{ rows }];
+  }
+  const topics = [...byTopic(rows).values()], single = topics.filter(t => t.length === 1).flat();
+  const blocks = topics.filter(t => t.length > 1).map(t => ({ title: t[0].name.replace(/\s*\(.*?\)/g, '').trim() || t[0].name, rows: t, byPerson: true }));
+  if (single.length) blocks.push({ title: blocks.length ? 'Other boards' : '', rows: single });
+  return blocks;
+}
+function timeName(ts) {
+  if (!ts) return 'Undated';
+  const day = new Date(ts), days = (Date.now() - ts) / 86400000;
+  return days < 7 ? 'Last 7 days' : days < 30 ? 'Last 30 days' : day.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 }
 function entriesIn(where) { return entries().filter(e => whereIs(e) === where); }
 
-function setOrder(list) {
+// Shared boards that nobody moved are listed newest first. Placing one by hand (`placed`: the section) fixes the order there.
+function setOrder(list, placed) {
+  const had = new Set(entryOrder);
   sharedRefs = sharedRefs.filter(r => r.pinned || r.folderId);
   const kept = new Set(sharedRefs.map(r => 's:' + r.code));
-  entryOrder = list.filter(e => !e.code || kept.has(e.key)).map(e => e.key);
+  entryOrder = list.filter(e => !e.code || kept.has(e.key) || whereIs(e) !== 'shared' && (had.has(e.key) || whereIs(e) === placed)).map(e => e.key);
   const place = new Map(entryOrder.map((key, i) => [key, i]));
   privateBoards().sort((a, b) => place.get('b:' + a.id) - place.get('b:' + b.id));
   renderTabs(); saveToStorage();
@@ -973,15 +1125,14 @@ function refOf(entry) {
   return entry.ref;
 }
 // Put a board in a section, in front of another one or at the end. Pinning remembers the folder.
-function moveEntry(key, where, beforeKey = null) {
+function moveEntry(key, where, beforeKey = null, placed = !!beforeKey) {
   const list = entries(), entry = list.find(e => e.key === key);
   if (!entry || beforeKey === key) return;
-  const ref = refOf(entry);
-  if (where === 'pinned') ref.pinned = true;
-  else { delete ref.pinned; if (where === homeOf(entry)) delete ref.folderId; else ref.folderId = where; }
+  if (where === 'pinned') refOf(entry).pinned = true;
+  else { setFolder(entry, where === homeOf(entry) ? null : where); delete entry.ref.pinned; }
   const rest = list.filter(e => e !== entry), at = beforeKey ? rest.findIndex(e => e.key === beforeKey) : -1;
   rest.splice(at < 0 ? rest.length : at, 0, entry);
-  setOrder(rest);
+  setOrder(rest, placed && where);
 }
 function togglePin(key) {
   const list = entries(), entry = list.find(e => e.key === key);
@@ -991,24 +1142,59 @@ function togglePin(key) {
   setOrder(list);
 }
 
-function addFolder(firstKey) {
-  openNameModal('New folder', '', 'Folder name', name => {
-    const f = { id: uid(), name };
-    folders.push(f);
-    if (firstKey) moveEntry(firstKey, f.id);
-    else { renderTabs(); saveToStorage(); }
+// Change a board's folder from a menu. A pinned board stays pinned, and goes back to that folder when it is unpinned.
+function fileEntry(key, folderId) {
+  const list = entries(), entry = list.find(e => e.key === key), folder = folders.find(f => f.id === folderId);
+  if (!entry) return;
+  if (folder) delete folder.collapsed; // so the board is seen arriving
+  if (whereIs(entry) !== 'pinned') { moveEntry(key, folderId || homeOf(entry)); return; }
+  setFolder(entry, folderId);
+  setOrder(list);
+}
+
+// Folders are named in the list itself: { id } renames one, { firstKey } makes one, with a board already in it.
+let naming = null;
+function nameFolder(what, title, value) {
+  if (boardsPanel.classList.contains('on')) {
+    boardsSearch.value = ''; naming = { ...what, value }; renderTabs();
+    const input = boardsList.querySelector('.name-field input'); input.focus(); input.select(); input.scrollIntoView({ block: 'nearest' });
+  } else openNameModal(title, value, 'Folder name', name => saveFolderName(what, name)); // the list is hidden
+}
+function saveFolderName({ id, firstKey }, name) {
+  let folder = folders.find(x => x.id === id);
+  if (folder) folder.name = name; else {
+    const unit = UNITS.find(u => sameTitle(name, u) && !folders.some(f => f.unit === u)); // a unit's folder, made again
+    folders.push(folder = { id: uid(), name, ...(unit && { unit }) });
+  }
+  if (firstKey) fileEntry(firstKey, folder.id); else { renderTabs(); saveToStorage(); }
+  return folder;
+}
+function stopNaming(save) {
+  const was = naming, name = was.value.trim(); naming = null;
+  const folder = save && name ? saveFolderName(was, name) : null; if (!folder) renderTabs();
+  boardsList.querySelector(`[data-focus="${folder || was.id ? 'folder:' + (folder ? folder.id : was.id) : 'new-folder'}"]`)?.focus();
+  listFree();
+}
+function nameField() {
+  const field = make('div', 'name-field'), label = make('label'), input = make('input'), save = make('button', '', 'Save'), cancel = iconButton('close', 'Cancel', '', 'name-cancel');
+  input.type = 'text'; input.value = naming.value; input.placeholder = 'Folder name'; input.autocomplete = 'off'; input.maxLength = 80; input.dataset.focus = 'name-field'; save.dataset.focus = 'name-save';
+  label.append(make('span', 'sr', 'Folder name'), input);
+  input.addEventListener('input', () => { naming.value = input.value; });
+  field.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target === input && !e.isComposing) { e.preventDefault(); stopNaming(true); }
+    if (e.key === 'Escape') { e.preventDefault(); stopNaming(false); }
   });
+  save.addEventListener('click', e => { e.stopPropagation(); if (naming.value.trim()) stopNaming(true); else input.focus(); });
+  cancel.addEventListener('click', e => { e.stopPropagation(); stopNaming(false); });
+  field.append(icon('folder'), label, save, cancel); return field;
 }
-function renameFolder(id) {
-  const f = folders.find(x => x.id === id);
-  openNameModal('Rename folder', f.name, 'Folder name', name => { f.name = name; renderTabs(); saveToStorage(); });
-}
+function addFolder(firstKey) { nameFolder({ firstKey }, 'New folder', ''); }
+function renameFolder(id) { nameFolder({ id }, 'Rename folder', folders.find(x => x.id === id).name); }
 // Deleting a folder never deletes boards.
 function deleteFolder(id) {
-  const f = folders.find(x => x.id === id), inside = [...privateBoards(), ...sharedRefs].filter(b => b.folderId === id);
+  const f = folders.find(x => x.id === id), list = entries(), inside = list.filter(e => folderOf(e) === f);
   if (inside.length && !confirm(`Delete the folder "${f.name}"? The ${inside.length === 1 ? 'board' : inside.length + ' boards'} inside will be kept.`)) return;
-  const list = entries();
-  inside.forEach(b => { delete b.folderId; });
+  inside.forEach(e => { if (e.ref) delete e.ref.folderId; });
   folders = folders.filter(x => x !== f);
   setOrder(list);
 }
@@ -1030,6 +1216,7 @@ function moveFolder(id, beforeId = null) {
 const rowStatus = new Map(); // entry key → short message shown in its row, e.g. "Opening…"
 async function openEntry(key) {
   const entry = entries().find(e => e.key === key); if (!entry) return;
+  if (key === openKey() && view === 'board') { setView('board'); return; } // it is open already: keep its view
   if (Live.pushTimers.size) await Live.settled();
   if (entry.code) openShared(entry.code); else openPrivate(entry.board.id);
 }
@@ -1046,49 +1233,45 @@ async function openShared(code) {
   finally { rowStatus.delete('s:' + code); renderTabs(); }
 }
 
-function nameButton(name, focusKey, here) {
-  const btn = make('button', 'board-tab-name'), label = make('span', 'row-name', name);
-  btn.title = name; btn.dataset.focus = focusKey;
+function nameButton(lead, focusKey, here) {
+  const btn = make('button', 'board-tab-name'), text = make('span', 'row-text');
+  btn.dataset.focus = focusKey;
   if (here) btn.setAttribute('aria-current', 'true');
-  btn.appendChild(label); return btn;
+  lead.classList.add('row-lead'); text.append(lead); btn.append(text); return btn;
 }
 function moreButton(label, focusKey) {
   const more = iconButton('more', label, 'more-btn', focusKey);
   more.setAttribute('aria-haspopup', 'menu'); return more;
 }
-function boardRow(entry, showPlace, picked) {
+// Who made it leads, since half a class names its board after the unit. `about` is what the rows around it share:
+// a name that only repeats it is read aloud but not shown again.
+function boardRow(entry, { picked, showPlace, about }) {
   const shared = !!entry.code, here = entry.key === picked;
   const row = make('div', 'board-tab' + (shared ? ' shared' : '') + (here ? ' active' : ''));
-  row.dataset.key = entry.key; row.draggable = true;
+  row.dataset.key = entry.key; row.draggable = true; row.setAttribute('role', 'listitem');
   if (shared) row.dataset.code = entry.code; else row.dataset.id = entry.board.id;
-  const name = nameButton(entry.name, 'board:' + entry.key, here);
-  const folder = showPlace && entry.ref && folders.find(f => f.id === entry.ref.folderId);
-  const sub = make('span', 'row-sub'), status = rowStatus.get(entry.key);
-  if (status) sub.textContent = status;
-  else {
-    if (folder) sub.appendChild(make('span', 'board-tab-place', folder.name));
-    if (entry.names && entry.names !== entry.name) sub.appendChild(make('span', 'row-names', entry.names));
-  }
-  if (sub.childNodes.length) name.appendChild(sub);
-  if (shared) name.title = [entry.name, entry.names, 'Code ' + entry.code].filter(Boolean).join('\n');
-  row.appendChild(name);
+  const people = entry.names && entry.names !== entry.name ? make('span', 'row-names', entry.names) : null, board = make('span', 'row-name', entry.name);
+  const name = nameButton(people || board, 'board:' + entry.key, here), text = name.querySelector('.row-text');
+  text.append(make('span', 'sr', shared ? ', shared board, ' : ', private board, '));
+  const folder = showPlace && folderOf(entry), status = rowStatus.get(entry.key);
+  const repeats = [about, folder && folder.name].some(t => t && sameTitle(entry.name, t));
+  if (people) { board.classList.add(status || repeats ? 'sr' : 'row-sub'); text.append(board); }
+  if (status) text.append(make('span', 'row-sub', status));
+  else if (folder) text.append(make('span', 'row-sub board-tab-place', folder.name));
+  name.title = [entry.name, people && entry.names, shared ? 'Code ' + entry.code : 'Private: only on this device'].filter(Boolean).join('\n');
   const side = make('span', 'row-side'), online = shared ? Shared.online(entry.code) : 0;
-  if (online) { const n = make('span', 'row-online', String(online)); n.title = online + ' here now'; side.appendChild(n); }
-  if (entry.updatedAt) side.appendChild(make('span', 'row-when', dayName(entry.updatedAt)));
-  const tools = make('span', 'row-tools');
-  const pinned = !!(entry.ref && entry.ref.pinned), pin = iconButton('pin', (pinned ? 'Unpin ' : 'Pin ') + entry.name, 'pin-btn', 'pin:' + entry.key);
-  pin.setAttribute('aria-pressed', String(pinned));
-  tools.append(pin, moreButton('More actions for ' + entry.name, 'more:' + entry.key));
-  row.append(side, tools);
+  if (online) side.append(make('span', 'row-online', online + ' here'));
+  else if (!shared) side.append(icon('lock'));
+  else if (entry.updatedAt) side.append(make('span', 'row-when', dayName(entry.updatedAt)));
+  name.append(side);
+  row.append(name, moreButton('More actions for ' + (people ? `${entry.name} (${entry.names})` : entry.name), 'more:' + entry.key));
   return row;
 }
 // A shared board can have several pages (each used to be a tab). They are listed under it while it is open.
 function pageRow(page) {
   const row = make('div', 'board-tab page' + (page.id === activeBoardId ? ' active' : ''));
-  row.dataset.page = page.id;
-  const tools = make('span', 'row-tools');
-  tools.appendChild(moreButton('More actions for page ' + page.name, 'more-page:' + page.id));
-  row.append(nameButton(page.name, 'page:' + page.id, page.id === activeBoardId), tools);
+  row.dataset.page = page.id; row.setAttribute('role', 'listitem');
+  row.append(nameButton(make('span', 'row-name', page.name), 'page:' + page.id, page.id === activeBoardId), moreButton('More actions for page ' + page.name, 'more-page:' + page.id));
   return row;
 }
 
@@ -1097,16 +1280,21 @@ function renderTitle() {
   const pageName = page ? page.name : '';
   // A lone page is just "the board", unless someone gave it a name of its own.
   const showPage = pageName && pageName !== shared && (boards.length > 1 || !/^Board \d+$/.test(pageName));
-  document.getElementById('board-title').textContent = !liveMode ? pageName : [shared || 'Shared board', showPage && pageName].filter(Boolean).join(' / ');
-  const ref = liveMode ? sharedRefs.find(r => r.code === Live.code) : page, folder = ref && folders.find(f => f.id === ref.folderId);
-  document.getElementById('board-sub').replaceChildren(...[folder && make('i', '', folder.name), liveMode && Live.info.names && make('span', '', Live.info.names)].filter(Boolean));
+  const name = !liveMode ? pageName : [shared || 'Shared board', showPage && pageName].filter(Boolean).join(' / '), people = liveMode && Live.info.names !== shared && Live.info.names;
+  const entry = entries().find(e => e.key === openKey()), folder = entry && folderOf(entry);
+  const title = document.getElementById('board-title'), place = document.getElementById('board-place');
+  // As in the list: who made it, then where it is and what it is called, if that says more.
+  title.textContent = people || name; title.title = [people, name].filter(Boolean).join('\n') + (liveMode ? '\nEdit name and people' : '\nRename');
+  document.getElementById('board-about').textContent = !liveMode ? 'Only you can see this' : people && !(folder && !showPage && sameTitle(name, folder.name)) ? name : '';
+  place.querySelector('span').textContent = folder ? folder.name : 'No folder'; place.classList.toggle('none', !folder);
+  place.setAttribute('aria-label', (folder ? 'In the folder ' + folder.name : 'Not in a folder') + '. Move this board');
   document.getElementById('rename-btn').textContent = liveMode ? 'Edit name and people' : 'Rename';
   renderSteps();
 }
 
 // Changes made by other people must not redraw the list under a drag, a click or an open menu.
 let listDrag = null, listPressed = false, renderWaiting = false, renderTimer = null;
-function listBusy() { return !!listDrag || listPressed || !boardMenu.hidden; }
+function listBusy() { return !!listDrag || listPressed || !!naming || !boardMenu.hidden; }
 function renderSoon() {
   clearTimeout(renderTimer);
   renderTimer = setTimeout(() => { if (listBusy()) renderWaiting = true; else renderTabs(); }, 60);
@@ -1115,8 +1303,18 @@ function listFree() { if (renderWaiting && !listBusy()) renderSoon(); }
 boardsList.addEventListener('mousedown', () => { listPressed = true; listDrag = null; });
 window.addEventListener('mouseup', () => { if (listPressed) setTimeout(() => { listPressed = false; listFree(); }); }, true);
 
+// The folder of the open board opens when the board does, or when the board moves there. Closing it by hand is respected.
+let folderSeen = '';
+function showOpenFolder() {
+  const entry = entries().find(e => e.key === openKey()), where = entry && whereIs(entry), now = entry && entry.key + ' ' + where;
+  if (!entry || now === folderSeen) return;
+  folderSeen = now;
+  const f = folders.find(x => x.id === where); if (f) delete f.collapsed;
+}
+
 function renderTabs() {
   renderWaiting = false;
+  showOpenFolder();
   renderTitle();
   closeBoardMenu();
 
@@ -1124,63 +1322,104 @@ function renderTabs() {
   const query = searchKey(boardsSearch.value.trim());
   const matches = e => !query || [e.name, e.names, e.code].some(v => v && searchKey(v).includes(query));
   const all = entries(), groups = [];
-  const inSection = where => shownIn(where, all), picked = view === 'find' ? (pickedEntry() || {}).key : openKey();
-  const addRows = (el, rows, showPlace) => rows.forEach(e => {
-    el.appendChild(boardRow(e, showPlace, picked));
-    if (liveMode && e.code === Live.code && boards.length > 1) boards.forEach(page => el.appendChild(pageRow(page)));
-  });
-  const section = (className, where, name, count, open) => {
-    const el = make('section', 'board-group ' + className); el.dataset.where = where;
-    const head = make('div', 'board-group-head'), toggle = make('button', 'folder-toggle');
-    toggle.dataset.focus = 'folder:' + where; toggle.title = name; toggle.setAttribute('aria-expanded', String(open));
-    toggle.append(make('span', 'folder-name', name), make('span', 'folder-count', String(count)), icon('chevron', 'chevron'));
-    head.appendChild(toggle); el.appendChild(head); groups.push(el);
+  const inSection = where => shownIn(where, all), picked = inLibrary() ? null : view === 'find' && pickedKey || openKey();
+  const addRows = (el, rows, options = {}) => {
+    if (!rows.length) return;
+    const list = make('div', 'rows'); list.setAttribute('role', 'list'); if (options.about) list.setAttribute('aria-label', options.about);
+    rows.forEach(e => {
+      list.appendChild(boardRow(e, { picked, ...options }));
+      if (liveMode && e.code === Live.code && boards.length > 1) boards.forEach(page => list.appendChild(pageRow(page)));
+    });
+    el.appendChild(list);
+  };
+  const bar = (level, className, where, name, count, open, symbol) => {
+    const head = make('div', 'board-group-head'), title = make(level, className), toggle = make('button', 'folder-toggle');
+    toggle.dataset.focus = 'folder:' + where; toggle.title = open ? 'Close' : 'Open'; toggle.setAttribute('aria-expanded', String(open));
+    const total = make('span', 'folder-count', String(count)); total.append(make('span', 'sr', count === 1 ? ' board' : ' boards'));
+    toggle.append(icon('chevron', 'chevron'), ...(symbol ? [icon(symbol)] : []), make('span', 'folder-name', name), total);
+    title.append(toggle); head.appendChild(title); return head;
+  };
+  const section = (className, where, name, count, open, symbol) => {
+    const el = make('section', 'board-group ' + className), head = bar('h2', '', where, name, count, open, symbol); el.dataset.where = where; el.setAttribute('aria-label', name);
+    el.appendChild(head); groups.push(el);
     return { el, head };
   };
+  const quiet = (symbol, text, id, focusKey) => { const btn = make('button', 'quiet', text); btn.id = id; btn.dataset.focus = focusKey; btn.prepend(icon(symbol)); return btn; };
 
   const pinned = inSection('pinned').filter(matches);
   if (pinned.length) {
-    const el = make('section', 'board-group'); el.dataset.where = 'pinned';
-    const head = make('div', 'board-group-head', 'Pinned'); head.prepend(icon('pin', 'pinned-mark')); el.appendChild(head);
-    addRows(el, pinned, true); groups.push(el);
+    const el = make('section', 'board-group'); el.dataset.where = 'pinned'; el.setAttribute('aria-label', 'Pinned');
+    const head = make('div', 'board-group-head'), title = make('h2', 'plain'); title.append(make('span', 'folder-name', 'Pinned'));
+    head.append(title); el.appendChild(head);
+    addRows(el, pinned, { showPlace: true }); groups.push(el);
+  }
+  if (!query) {
+    const head = make('div', 'board-group-head folders-head'); head.append(make('h2', 'plain', 'Folders'), quiet('folderPlus', 'New folder', 'add-folder-btn', 'new-folder')); groups.push(head);
+    if (naming && !naming.id) groups.push(nameField());
   }
   folders.forEach(f => {
     const inside = inSection(f.id), rows = query && searchKey(f.name).includes(query) ? inside : inside.filter(matches);
     if (query && !rows.length) return;
-    const open = !!query || !f.collapsed, { el, head } = section('board-folder', f.id, f.name, inside.length, open);
+    const open = !!query || !f.collapsed, { el, head } = section('board-folder band', f.id, f.name, inside.length || (Shared.state === 'loading' ? '…' : 0), open, 'folder');
     head.dataset.folder = f.id; head.draggable = true;
     head.appendChild(moreButton('More actions for folder ' + f.name, 'more:' + f.id));
+    if (naming && naming.id === f.id) head.replaceWith(nameField());
     if (!open) return;
-    addRows(el, rows);
-    if (!inside.length) el.appendChild(make('p', 'board-empty', 'No boards here yet.'));
+    addRows(el, rows, { about: f.name });
+    if (!inside.length) el.appendChild(make('p', 'board-empty', Shared.state === 'loading' ? 'Loading…' : 'No boards yet. Drag one here, or use Move to folder.'));
   });
   [['mine', 'My boards'], ['shared', 'Shared']].forEach(([where, title]) => {
     const inside = inSection(where), rows = inside.filter(matches);
     if (query && !rows.length) return;
-    const open = !!query || !closedSections.has(where), { el, head } = section('board-section', where, title, inside.length, open);
-    if (where === 'shared') head.appendChild(iconButton('plus', 'New shared board', 'new-shared-btn', 'new-shared'));
+    const open = !!query || !closedSections.has(where), { el } = section('board-section', where, title, inside.length, open);
     if (!open) return;
-    addRows(el, rows);
+    if (where === 'mine') addRows(el, rows);
+    else {
+      if (!query) { const line = make('div', 'shared-tools'); line.append(quiet('plus', 'New shared board', 'new-shared-btn', 'new-shared'), quiet('code', 'Join with a code', 'code-btn', 'code')); el.appendChild(line); }
+      if (inside.length > 3) el.appendChild(sortControl());
+      sharedBlocks(rows).forEach(block => {
+        if (!block.title) { addRows(el, block.rows); return; }
+        const key = 'topic:' + topicOf(block.title), open = !!query || !closedSections.has(key), group = make('div', 'band');
+        group.dataset.topic = key; group.append(bar('h3', 'topic', key, block.title, block.rows.length, open));
+        if (open) addRows(group, block.rows, { about: block.byPerson && block.title });
+        el.appendChild(group);
+      });
+    }
     const message = where === 'shared' ? Shared.message() : '';
     if (message) el.appendChild(make('p', 'board-empty', message));
   });
   if (query && !groups.length) groups.push(make('p', 'rooms-msg', `No boards match “${boardsSearch.value.trim()}”.`));
-  boardsList.replaceChildren(...groups);
-  if (focusKey) { const again = [...boardsList.querySelectorAll('[data-focus]')].find(el => el.dataset.focus === focusKey); if (again) again.focus(); }
-  renderPreview();
+  const inner = make('div'); inner.id = 'boards-inner'; inner.append(...groups);
+  boardsList.replaceChildren(inner);
+  if (focusKey) { const again = [...boardsList.querySelectorAll('[data-focus]')].find(el => el.dataset.focus === focusKey); if (again) again.focus({ preventScroll: true }); }
 }
 
+function sortControl() {
+  const label = make('label', 'list-sort', 'Group by'), select = make('select'); select.dataset.focus = 'sort';
+  select.append(...SORTS.map(([value, text]) => new Option(text, value, false, value === sharedSort)));
+  label.append(select); return label;
+}
+boardsList.addEventListener('change', e => {
+  if (e.target.dataset.focus !== 'sort') return;
+  sharedSort = e.target.value; listPressed = false;
+  try { localStorage.setItem(SORT_KEY, sharedSort); } catch(err) {}
+  renderTabs();
+});
+
 // ── menu (also the way to organise without a mouse) ──
-let menuOpener = null;
+let menuOpener = null, menuScroll = 0;
 function openBoardMenu(btn, entries) {
   closeBoardMenu();
-  menuOpener = btn;
-  const row = btn.closest('.board-tab'); if (row) row.classList.add('menu-open');
+  menuOpener = btn; menuScroll = boardsList.scrollTop;
+  const row = btn.closest('.board-tab, .board-group-head'); if (row) row.classList.add('menu-open');
   boardMenu.replaceChildren(...entries.filter(Boolean).map(entry => {
     if (entry === '-') return make('hr');
     if (typeof entry === 'string') return make('div', 'menu-label', entry);
-    const [label, run, opts = {}] = entry, item = make('button', opts.danger ? 'danger' : '', label);
-    item.setAttribute('role', 'menuitem'); item.disabled = !!opts.disabled;
+    const [label, run, opts = {}] = entry, item = make('button', opts.danger ? 'danger' : '');
+    if (opts.icon) { const slot = make('span', 'slot'); slot.append(...(opts.icon === true ? [] : [icon(opts.icon)])); item.append(slot); }
+    item.append(make('span', 'menu-text', label)); item.disabled = !!opts.disabled;
+    item.setAttribute('role', 'checked' in opts ? 'menuitemradio' : 'menuitem');
+    if ('checked' in opts) { item.setAttribute('aria-checked', String(opts.checked)); if (opts.checked) item.append(icon('tick')); }
     item.addEventListener('click', () => { closeBoardMenu(true); run(); });
     return item;
   }));
@@ -1193,16 +1432,16 @@ function openBoardMenu(btn, entries) {
 function closeBoardMenu(returnFocus) {
   if (boardMenu.hidden) return;
   boardMenu.hidden = true;
-  document.querySelectorAll('.board-tab.menu-open').forEach(el => el.classList.remove('menu-open'));
+  document.querySelectorAll('.menu-open').forEach(el => el.classList.remove('menu-open'));
   if (returnFocus && menuOpener) menuOpener.focus();
   menuOpener = null;
   listFree();
 }
 function boardEntries(entry) {
-  const { key, board, code, ref } = entry, where = whereIs(entry), home = homeOf(entry), peers = entriesIn(where), i = peers.findIndex(e => e.key === key);
+  const { key, board, code, ref } = entry, where = whereIs(entry), peers = entriesIn(where), i = peers.findIndex(e => e.key === key);
   const here = code && liveMode && Live.code === code;
   return [
-    [ref && ref.pinned ? 'Unpin' : 'Pin to top', () => togglePin(key)],
+    [ref && ref.pinned ? 'Unpin' : 'Pin to the top', () => togglePin(key)],
     board ? ['Rename', () => openRenameModal(board.id)] : ['Edit name and people', () => openRoomForm('edit', code)],
     code && ['Copy link', () => {
       copyText(Live.shareUrl(code));
@@ -1211,14 +1450,25 @@ function boardEntries(entry) {
     }],
     here && ['Add a page', () => Live.addBoard()],
     where !== 'shared' && ['Move up', () => moveEntry(key, where, peers[i - 1].key), { disabled: i === 0 }],
-    where !== 'shared' && ['Move down', () => moveEntry(key, where, peers[i + 2] ? peers[i + 2].key : null), { disabled: i === peers.length - 1 }],
-    '-', 'Move to',
-    ...folders.filter(f => f.id !== where).map(f => [f.name, () => moveEntry(key, f.id)]),
-    where !== home && [board ? 'My boards' : 'Shared', () => moveEntry(key, home)],
-    ['New folder…', () => addFolder(key)],
+    where !== 'shared' && ['Move down', () => moveEntry(key, where, peers[i + 2] ? peers[i + 2].key : null, true), { disabled: i === peers.length - 1 }],
+    '-', ...placeEntries(entry),
     board && '-', board && ['Delete board', () => deleteBoard(board.id), { danger: true }]
   ];
 }
+// Also the menu under the name of the open board.
+function placeEntries(entry) {
+  const { key } = entry, now = folderOf(entry)?.id;
+  return [
+    'Move to folder',
+    ...folders.map(f => [f.name, () => { if (f.id !== now) fileEntry(key, f.id); }, { icon: 'folder', checked: f.id === now }]),
+    folders.length && ['No folder', () => { if (now) fileEntry(key, null); }, { icon: true, checked: !now }],
+    ['New folder…', () => addFolder(key), { icon: 'plus' }]
+  ];
+}
+document.getElementById('board-place').addEventListener('click', e => {
+  const btn = e.currentTarget, entry = entries().find(x => x.key === openKey());
+  if (menuOpener === btn) closeBoardMenu(true); else if (entry) openBoardMenu(btn, placeEntries(entry));
+});
 function pageEntries(page) {
   return [
     ['Rename page', () => openNameModal('Rename page', page.name, 'Page name', name => Live.renameBoard(page.id, name))],
@@ -1232,7 +1482,7 @@ function folderEntries(f) {
     ['Rename', () => renameFolder(f.id)],
     ['Move up', () => moveFolder(f.id, folders[i - 1].id), { disabled: i === 0 }],
     ['Move down', () => moveFolder(f.id, folders[i + 2] ? folders[i + 2].id : null), { disabled: i === folders.length - 1 }],
-    '-', ['Delete folder', () => deleteFolder(f.id), { danger: true }]
+    '-', ['Delete folder, keep its boards', () => deleteFolder(f.id), { danger: true }]
   ];
 }
 boardMenu.addEventListener('keydown', e => {
@@ -1244,7 +1494,7 @@ boardMenu.addEventListener('keydown', e => {
 });
 window.addEventListener('mousedown', e => { if (!boardMenu.contains(e.target) && !(menuOpener && menuOpener.contains(e.target))) closeBoardMenu(); }, true);
 window.addEventListener('resize', () => closeBoardMenu());
-boardsList.addEventListener('scroll', () => closeBoardMenu());
+boardsList.addEventListener('scroll', () => { if (boardsList.scrollTop !== menuScroll) closeBoardMenu(); });
 
 boardsList.addEventListener('click', e => {
   const btn = e.target.closest('button'), row = e.target.closest('.board-tab'), group = e.target.closest('.board-group');
@@ -1253,19 +1503,19 @@ boardsList.addEventListener('click', e => {
   if (row && row.dataset.page) {
     const page = liveMode && boards.find(b => b.id === row.dataset.page); if (!page) return;
     if (is('more-btn')) { menu(() => pageEntries(page)); return; }
-    switchBoard(page.id); if (overlay()) setBoardsOpen(false);
+    if (inLibrary()) Library.setOpen(false);
+    switchBoard(page.id);
   } else if (row) {
     const entry = entries().find(x => x.key === row.dataset.key); if (!entry) return;
-    if (is('pin-btn')) togglePin(entry.key);
-    else if (is('more-btn')) menu(() => boardEntries(entry));
-    // In Contents the first click shows the board, the second opens it.
-    else if (view === 'find' && !phone() && entry.key !== pickedEntry().key) { pickedKey = entry.key; renderTabs(); }
-    else { openEntry(entry.key); if (overlay()) setBoardsOpen(false); }
-  } else if (is('new-shared-btn')) openRoomForm('new');
+    if (is('more-btn')) menu(() => boardEntries(entry));
+    else if (is('board-tab-name')) openEntry(entry.key);
+  } else if (btn && btn.id === 'new-shared-btn') openRoomForm('new');
+  else if (btn && btn.id === 'code-btn') openShareModal(true);
+  else if (btn && btn.id === 'add-folder-btn') addFolder();
   else if (is('more-btn')) menu(() => folderEntries(folders.find(f => f.id === group.dataset.where)));
   else if (is('folder-toggle') && !boardsSearch.value.trim()) {
-    const where = group.dataset.where;
-    if (group.classList.contains('board-folder')) { toggleFolder(where); return; }
+    const topic = btn.closest('[data-topic]'), where = topic ? topic.dataset.topic : group.dataset.where;
+    if (!topic && group.classList.contains('board-folder')) { toggleFolder(where); return; }
     if (!closedSections.delete(where)) closedSections.add(where);
     renderTabs(); saveToStorage();
   }
@@ -1274,12 +1524,17 @@ boardsSearch.addEventListener('input', renderTabs);
 boardsSearch.addEventListener('keydown', e => { if (e.key === 'Escape' && boardsSearch.value) { e.preventDefault(); boardsSearch.value = ''; renderTabs(); } });
 
 // ── drag to file and reorder ──
-// listDrag is { board: entry key } or { folder: id }
+// listDrag is { board: entry key }, { folder: id }, or { images: [hash] } from the image library
 function clearDropMarks() { boardsList.querySelectorAll('.drop-before,.drop-after,.drop-into').forEach(el => el.classList.remove('drop-before', 'drop-after', 'drop-into')); }
 // What would happen if the drag were released here: the element to mark, how, and the action.
 function dropTarget(e) {
   const section = e.target.closest('.board-group'); if (!section || !listDrag) return null;
   const moving = listDrag;
+  if (moving.images) {
+    const row = e.target.closest('.board-tab'); if (!row) return null;
+    const to = row.dataset.page ? { key: 's:' + Live.code, page: row.dataset.page } : { key: row.dataset.key };
+    return { el: row, mark: 'drop-into', run: () => Library.dropOn(to, moving.images) };
+  }
   const lower = el => { const r = el.getBoundingClientRect(); return e.clientY > r.top + r.height / 2; };
   if (moving.folder) {
     if (!section.classList.contains('board-folder') || section.dataset.where === moving.folder) return null;
@@ -1294,7 +1549,7 @@ function dropTarget(e) {
   if (row.dataset.key === moving.board) return null;
   const after = lower(row), peers = entriesIn(where).filter(x => x.key !== moving.board);
   const next = peers[peers.findIndex(x => x.key === row.dataset.key) + 1];
-  return { el: row, mark: after ? 'drop-after' : 'drop-before', run: () => moveEntry(moving.board, where, after ? (next ? next.key : null) : row.dataset.key) };
+  return { el: row, mark: after ? 'drop-after' : 'drop-before', run: () => moveEntry(moving.board, where, after ? (next ? next.key : null) : row.dataset.key, true) };
 }
 boardsList.addEventListener('dragstart', e => {
   const row = e.target.closest('.board-tab'), head = e.target.closest('[data-folder]');
@@ -1309,7 +1564,7 @@ boardsList.addEventListener('dragover', e => {
   const target = dropTarget(e);
   clearDropMarks();
   if (!target) return;
-  e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+  e.preventDefault(); e.dataTransfer.dropEffect = listDrag.images ? 'copy' : 'move';
   target.el.classList.add(target.mark);
 });
 boardsList.addEventListener('dragleave', e => { if (!boardsList.contains(e.relatedTarget)) clearDropMarks(); });
@@ -1332,42 +1587,67 @@ function finishDrag() {
 boardsList.addEventListener('dragend', finishDrag);
 
 ['board-title', 'rename-btn'].forEach(id => document.getElementById(id).addEventListener('click', () => { if (liveMode) openRoomForm('edit', Live.code); else if (activeBoardId) openRenameModal(activeBoardId); }));
-document.getElementById('add-folder-btn').addEventListener('click', () => addFolder());
-document.getElementById('code-btn').addEventListener('click', () => openShareModal());
+
+// ── dialogs: Tab stays inside, and closing goes back to the button that opened it ──
+['modal-overlay', 'share-overlay', 'room-overlay'].forEach(id => {
+  const overlay = document.getElementById(id); let opener = null;
+  new MutationObserver(() => {
+    const open = overlay.classList.contains('open');
+    if (open && !opener) opener = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.documentElement;
+    if (!open && opener) {
+      const key = opener.dataset && opener.dataset.focus, back = opener.isConnected ? opener : key && [...document.querySelectorAll('[data-focus]')].find(el => el.dataset.focus === key);
+      opener = null; if (back && (document.activeElement === document.body || overlay.contains(document.activeElement))) back.focus();
+    }
+  }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+  overlay.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const stops = [...overlay.querySelectorAll('button:not(:disabled), input, select, a[href]')].filter(el => el.offsetParent), first = stops[0], last = stops[stops.length - 1];
+    if (!stops.length) e.preventDefault();
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+});
+document.getElementById('skip-link').addEventListener('click', e => {
+  e.preventDefault();
+  (inLibrary() ? document.getElementById('library-search') : view === 'find' ? boardsList.querySelector('button') : world.querySelector('.canvas-node') || document.getElementById('upload-btn')).focus();
+});
 
 // ════════════════════════════════════════════════
-// THE TWO VIEWS  (Contents, and an open board)
+// THE LIST AND THE OPEN BOARD
 // ════════════════════════════════════════════════
-// 'find' is Contents: the list of boards beside a picture of the chosen one. 'board' is an open board.
-// A shared board is only joined while it is open, so going back to Contents always leaves it.
-const SIDE_PREF_KEY = 'constellation_side_list';
-let view = 'find', sideOpen = false, pickedKey = null;
-const phone = () => window.matchMedia('(max-width: 640px)').matches;      // Contents is only the list
-const overlay = () => window.matchMedia('(max-width: 1000px)').matches;   // the list slides over an open board
+// The list stands beside the open board, or under it on an upright iPad, and can be hidden.
+// A phone has room for one of them: there the view is 'find' (the list) or 'board'. Everywhere else it is always 'board'.
+const SIDE_PREF_KEY = 'constellation_list';
+const phoneQuery = window.matchMedia('(max-width: 640px), (max-width: 900px) and (max-height: 500px)'); // the same as in the styles
+const phone = () => phoneQuery.matches;
+let view = phone() ? 'find' : 'board', sideOpen = false, pickedKey = null; // pickedKey: the board a phone has just come back from
+document.body.dataset.view = view;
+const inLibrary = () => document.body.classList.contains('library'); // the image library takes the place of the board
 
 const openKey = () => liveMode ? 's:' + Live.code : 'b:' + activeBoardId;
-function pickedEntry() {
-  const all = entries(), home = 'b:' + (liveMode ? localActiveBackup : activeBoardId);
-  return all.find(e => e.key === pickedKey) || all.find(e => e.key === home) || all[0];
-}
 function syncPanel() {
-  const show = view === 'find' || sideOpen, btn = document.getElementById('boards-btn');
+  const show = phone() ? view === 'find' && !inLibrary() : sideOpen || inLibrary(), btn = document.getElementById('boards-btn');
   boardsPanel.classList.toggle('on', show);
-  document.body.classList.toggle('side', view === 'board' && sideOpen);
-  btn.setAttribute('aria-expanded', String(sideOpen));
-  if (!show) closeBoardMenu();
-  if (show) Shared.watch(); else Shared.unwatch();
+  document.body.classList.toggle('side', show);
+  btn.setAttribute('aria-expanded', String(show));
+  btn.setAttribute('aria-label', phone() ? 'All boards' : 'List of boards');
+  btn.title = phone() ? 'Back to all boards' : show ? 'Hide the list of boards' : 'Show the list of boards';
+  if (!show) { closeBoardMenu(); naming = null; }
+  if (show || inLibrary()) Shared.watch(); else Shared.unwatch();
 }
 function setView(next) {
+  if (inLibrary()) Library.setOpen(false);
+  if (next === 'find' && !phone()) next = 'board';
   if (next !== view) {
     const byKeyboard = document.activeElement && document.activeElement !== document.body && document.activeElement.matches(':focus-visible');
     if (next === 'find') { if (activeBoardId && !liveMode) captureBoard(activeBoardId); setFull(false); deselect(); }
     closePops();
     view = next; document.body.dataset.view = next;
     syncPanel(); noteSize(); renderTabs();
-    if (byKeyboard) (next === 'board' ? document.getElementById('contents-btn') : boardsList.querySelector('[aria-current]') || boardsSearch).focus();
+    if (byKeyboard) (next === 'board' ? document.getElementById('boards-btn') : boardsList.querySelector('[aria-current]') || boardsSearch).focus();
   } else syncPanel();
 }
+// On a phone: back to the list. A shared board is only joined while it is open, so this leaves it.
 async function showContents() {
   if (view === 'find') return;
   const key = openKey();
@@ -1377,16 +1657,15 @@ async function showContents() {
   if (liveMode) Live.leave();
   boardsList.querySelector('.board-tab.active')?.scrollIntoView({ block: 'nearest' });
 }
-document.getElementById('contents-btn').addEventListener('click', showContents);
+phoneQuery.addEventListener('change', () => { if (view === 'find' && !phone()) { setView('board'); showWhole(); } else syncPanel(); });
 
-// ── the list beside an open board ──
 function setBoardsOpen(open, remember) {
   sideOpen = open; syncPanel(); fitRoom();
-  if (open && view === 'board') boardsList.querySelector('.board-tab.active')?.scrollIntoView({ block: 'nearest' });
-  if (remember && !overlay()) try { localStorage.setItem(SIDE_PREF_KEY, open ? 'open' : 'closed'); } catch(e) {}
+  if (open) boardsList.querySelector('.board-tab.active')?.scrollIntoView({ block: 'nearest' });
+  if (remember) try { localStorage.setItem(SIDE_PREF_KEY, open ? 'open' : 'closed'); } catch(e) {}
 }
-function sidePref() { try { return !overlay() && localStorage.getItem(SIDE_PREF_KEY) === 'open'; } catch(e) { return false; } }
-document.getElementById('boards-btn').addEventListener('click', () => setBoardsOpen(!sideOpen, true));
+function sidePref() { try { return localStorage.getItem(SIDE_PREF_KEY) !== 'closed'; } catch(e) { return true; } }
+document.getElementById('boards-btn').addEventListener('click', () => { if (phone()) showContents(); else setBoardsOpen(!sideOpen, true); });
 
 // ── full screen: only the board ──
 function setFull(on) { document.body.classList.toggle('full', on); closePops(); fitRoom(); }
@@ -1394,8 +1673,8 @@ const isFull = () => document.body.classList.contains('full');
 document.getElementById('full-btn').addEventListener('click', () => { setFull(true); });
 document.getElementById('full-exit-btn').addEventListener('click', () => setFull(false));
 
-// ── small pop-ups: board actions and background ──
-const POPS = [['more-btn', 'actions-pop'], ['bg-btn', 'bg-pop']].map(ids => ids.map(id => document.getElementById(id)));
+// ── small pop-ups: board actions, images and background ──
+const POPS = [['more-btn', 'actions-pop'], ['upload-btn', 'lib-pop'], ['bg-btn', 'bg-pop']].map(ids => ids.map(id => document.getElementById(id)));
 function closePops(returnFocus) {
   let closed = false;
   POPS.forEach(([btn, pop]) => {
@@ -1408,7 +1687,13 @@ function closePops(returnFocus) {
 POPS.forEach(([btn, pop]) => {
   btn.addEventListener('click', () => {
     const open = pop.hidden; closePops(); if (!open) return;
+    if (pop.id === 'lib-pop' && !Live.available()) { fileInput.click(); return; } // no shared library here
     pop.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    if (pop.id !== 'actions-pop') { // under its button, inside the bar
+      const bar = document.getElementById('board-bar').getBoundingClientRect(), at = btn.getBoundingClientRect(), left = Math.max(8, Math.min(at.left - bar.left, bar.width - pop.offsetWidth - 8));
+      pop.style.left = left + 'px'; pop.style.transformOrigin = at.left - bar.left - left + at.width / 2 + 'px 0';
+    }
+    if (pop.id === 'lib-pop') Library.openQuick();
     if (btn.matches(':focus-visible')) pop.querySelector('button').focus();
   });
 });
@@ -1416,7 +1701,6 @@ document.getElementById('actions-pop').addEventListener('click', e => { const bt
 window.addEventListener('pointerdown', e => {
   if (!e.target.closest) return;
   if (!POPS.some(pair => pair.some(el => el.contains(e.target)))) closePops();
-  if (view === 'board' && sideOpen && overlay() && !e.target.closest('#boards-panel,#boards-btn,#board-menu,#modal-overlay,#room-overlay')) setBoardsOpen(false);
 }, true);
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented || Library.open || document.querySelector('dialog[open],#modal-overlay.open,#share-overlay.open,#room-overlay.open')) return;
@@ -1424,8 +1708,7 @@ window.addEventListener('keydown', e => {
   if (view !== 'board') return;
   const a = document.activeElement;
   if (a && world.contains(a)) { a.blur(); return; }
-  if (sideOpen && overlay()) setBoardsOpen(false);
-  else if (isFull()) setFull(false);
+  if (isFull()) setFull(false);
   else deselect();
 });
 
@@ -1436,13 +1719,13 @@ function toast(message) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200);
 }
 
-// ── previous and next: the neighbours in the same folder; inside a shared board with pages, its pages come first ──
+// ── previous and next, while the list is hidden: the neighbours in the same folder; inside a shared board with pages, its pages come first ──
 let steps = [null, null];
 function renderSteps() {
   const all = entries(), here = all.find(e => e.key === openKey());
   const line = !here ? [] : shownIn(whereIs(here), all).flatMap(e => e === here && liveMode && boards.length > 1
     ? boards.map(p => ({ name: p.name, here: p.id === activeBoardId, go: () => switchBoard(p.id) }))
-    : [{ name: e.name, here: e === here, go: () => openEntry(e.key) }]);
+    : [{ name: e.names || e.name, here: e === here, go: () => openEntry(e.key) }]);
   const at = line.findIndex(s => s.here);
   steps = [line[at - 1], at < 0 ? null : line[at + 1]];
   ['prev-btn', 'next-btn'].forEach((id, i) => {
@@ -1454,81 +1737,6 @@ function renderSteps() {
 }
 document.getElementById('prev-btn').addEventListener('click', () => steps[0] && steps[0].go());
 document.getElementById('next-btn').addEventListener('click', () => steps[1] && steps[1].go());
-
-// ── the picture of the chosen board ──
-// Private boards are already here. For a shared board only the small pictures from the image index and their places
-// are read, never the full images, and nobody appears on the board.
-const sharedPreviews = new Map(); // code@updatedAt → { items } | { failed }
-let drawn = null;
-const previewEl = id => document.getElementById('preview-' + id);
-async function loadPreview(code) {
-  Live.init();
-  const room = Live.db.ref('rooms/' + code), read = async path => (await room.child(path).once('value')).val();
-  const [version, pages] = await Promise.all([read('meta/libraryVersion'), read('boards')]);
-  const first = Object.entries(pages || {}).sort((a, b) => (a[1].order || 0) - (b[1].order || 0))[0];
-  if (version !== 1 || !first) return { failed: 'Open the board to see it.' };
-  const index = await read('imageLibrary/' + first[0]) || {};
-  const ids = Object.keys(index).filter(id => index[id] && ImageCatalog.safeSource(index[id].thumbnail)).slice(0, 60);
-  const items = await Promise.all(ids.map(async id => {
-    const at = 'items/' + first[0] + '/' + id + '/', keys = ['x', 'y', 'w', 'h', 'z', 'flipped'];
-    const values = await Promise.all(keys.map(k => read(at + k)));
-    return { type: 'image', src: index[id].thumbnail, label: index[id].label, ...Object.fromEntries(keys.map((k, i) => [k, values[i]])) };
-  }));
-  return { items };
-}
-function previewOf(entry) {
-  if (entry.board) return entry.board;
-  const id = entry.code + '@' + (entry.updatedAt || 0);
-  if (!sharedPreviews.has(id)) {
-    if (!Live.available()) return { failed: 'Shared boards could not load.' };
-    sharedPreviews.set(id, null);
-    loadPreview(entry.code).catch(err => { console.warn('No preview', err); return { failed: 'Open the board to see it.' }; })
-      .then(found => { sharedPreviews.set(id, found); renderPreview(); });
-  }
-  return sharedPreviews.get(id) || { loading: true };
-}
-function renderPreview() {
-  if (view !== 'find' || phone()) return;
-  const entry = pickedEntry(); if (!entry) return;
-  const folder = entry.ref && folders.find(f => f.id === entry.ref.folderId), online = entry.code ? Shared.online(entry.code) : 0;
-  const pinned = !!(entry.ref && entry.ref.pinned), pin = previewEl('pin');
-  previewEl('name').textContent = entry.name;
-  previewEl('sub').replaceChildren(...[folder && make('i', '', folder.name), entry.names && entry.names !== entry.name && make('span', '', entry.names), online && make('span', '', online + ' here now')].filter(Boolean));
-  pin.setAttribute('aria-pressed', String(pinned)); pin.title = pinned ? 'Unpin' : 'Pin to top'; pin.setAttribute('aria-label', pin.title);
-
-  const source = previewOf(entry), key = source.items || source.failed || 'loading';
-  if (drawn && drawn.entry === entry.key && drawn.key === key) return;
-  drawn = { entry: entry.key, key };
-  const plate = previewEl('open'), message = previewEl('msg');
-  const items = (source.items || []).map(normalizeItem).filter(i => i && Number.isFinite(i.x) && Number.isFinite(i.y) && (i.type === 'text' || ImageCatalog.safeSource(i.src)))
-    .map(i => ({ ...i, w: i.w || 200, h: i.h || 40 })).sort((a, b) => (a.z || 0) - (b.z || 0));
-  message.textContent = source.failed || (source.loading ? 'Loading…' : 'Nothing on this board yet.');
-  message.hidden = !!items.length; plate.hidden = !items.length;
-  const left = Math.min(...items.map(i => i.x)), top = Math.min(...items.map(i => i.y));
-  const w = Math.max(1, Math.max(...items.map(i => i.x + i.w)) - left), h = Math.max(1, Math.max(...items.map(i => i.y + i.h)) - top), part = (n, of) => (n / of * 100).toFixed(3) + '%';
-  if (items.length) plate.style.setProperty('--r', w / h);
-  plate.setAttribute('aria-label', 'Open ' + entry.name);
-  plate.replaceChildren(...items.map(i => {
-    const box = make('span', i.type);
-    Object.assign(box.style, { left: part(i.x - left, w), top: part(i.y - top, h), width: part(i.w, w), height: part(i.h, h) });
-    if (i.type === 'text') {
-      box.textContent = new DOMParser().parseFromString(i.html || '', 'text/html').body.textContent;
-      box.style.fontSize = ((parseFloat(i.fontSize) || 16) / w * 100) + 'cqw';
-    } else {
-      const pic = make('img'); pic.alt = ''; pic.decoding = 'async'; pic.src = i.src;
-      if (i.flipped) pic.style.transform = 'scaleX(-1)';
-      box.appendChild(pic);
-    }
-    return box;
-  }));
-  const works = [...new Set(items.filter(i => i.type === 'image').map(i => String(i.label || '').trim()).filter(Boolean))].slice(0, 6), list = make('ul');
-  list.append(...works.map(name => make('li', '', name)));
-  previewEl('works').replaceChildren(...(works.length ? [make('h3', '', 'On this board'), list] : []));
-}
-['open', 'go'].forEach(id => previewEl(id).addEventListener('click', () => { const entry = pickedEntry(); if (entry) openEntry(entry.key); }));
-previewEl('pin').addEventListener('click', () => { const entry = pickedEntry(); if (entry) togglePin(entry.key); });
-window.matchMedia('(max-width: 640px)').addEventListener('change', () => { drawn = null; renderPreview(); });
-
 
 function switchBoard(id) {
   if (id === activeBoardId) return;
@@ -1591,7 +1799,7 @@ function duplicateBoard() {
   boards.push(copy);
   activeBoardId = copy.id;
   restoreBoard(copy); showWhole();
-  moveEntry('b:' + copy.id, copy.folderId || 'mine', after ? after.key : null);
+  moveEntry('b:' + copy.id, whereIs({ key: 'b:' + copy.id, name: copy.name, ref: copy }), after ? after.key : null);
 }
 
 // ════════════════════════════════════════════════
@@ -1600,8 +1808,9 @@ function duplicateBoard() {
 let modalCallback = null;
 function openNameModal(title, value, placeholder, save) {
   document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-label').textContent = placeholder;
   const inp = document.getElementById('modal-input');
-  inp.value = value; inp.placeholder = placeholder;
+  inp.value = value;
   document.getElementById('modal-overlay').classList.add('open');
   setTimeout(() => { inp.focus(); inp.select(); }, 50);
   modalCallback = val => { if (val.trim()) save(val.trim()); };
@@ -1619,7 +1828,7 @@ document.getElementById('modal-confirm').addEventListener('click', () => {
   document.getElementById('modal-overlay').classList.remove('open');
 });
 document.getElementById('modal-input').addEventListener('keydown', e => {
-  if (e.key === 'Enter') document.getElementById('modal-confirm').click();
+  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('modal-confirm').click(); }
   if (e.key === 'Escape') document.getElementById('modal-cancel').click();
 });
 document.getElementById('modal-overlay').addEventListener('click', e => { if (e.target === document.getElementById('modal-overlay')) document.getElementById('modal-cancel').click(); });
@@ -1642,13 +1851,16 @@ function importedBoard(raw, suffix = '') {
 async function addImportedBoards(added) {
   await booted;
   if (!added.length) { alert('Invalid file. Expected a board or workspace JSON.'); return; }
+  if (inLibrary()) {
+    if (liveMode) { await Live.settled(); Live.leave(); }
+    Library.setOpen(false);
+  }
   if (liveMode) { Live.importBoards(added); return; }
   captureBoard(activeBoardId);
   boards.push(...added);
   activeBoardId = added[added.length - 1].id;
   restoreBoard(added[added.length - 1]);
-  if (view === 'board') showWhole();
-  pickedKey = 'b:' + activeBoardId;
+  showWhole(); pickedKey = 'b:' + activeBoardId;
   renderTabs(); saveToStorage();
   boardsList.querySelector('.board-tab.active')?.scrollIntoView({ block: 'nearest' });
 }
@@ -1861,6 +2073,7 @@ function fitArrivals() {
 let room = { w: 0, h: 0 };
 function noteSize() { room = { w: canvas.clientWidth, h: canvas.clientHeight }; }
 function fitRoom() {
+  if (inLibrary()) return; // the board is behind the library; it is fitted again when that closes
   const was = room; noteSize();
   if (view !== 'board' || !room.w || (was.w === room.w && was.h === room.h)) return;
   if (fitted) zoomToFit(); else setPan(panX + (room.w - was.w) / 2, panY + (room.h - was.h) / 2);
@@ -2178,6 +2391,62 @@ window.addEventListener('keydown', e => {
   }
 });
 
+// ── THE BOARD WITHOUT A MOUSE ─────────────
+// Tab goes from item to item; what is said about each is its caption or its text.
+function describe(el) {
+  const isText = el.classList.contains('text-node');
+  const words = (isText ? el.querySelector('.text-content') : el.querySelector('.img-label')).textContent.trim();
+  el.tabIndex = 0; el.setAttribute('role', 'group'); el.setAttribute('aria-describedby', 'keys-help');
+  el.setAttribute('aria-label', isText ? 'Text: ' + (words.slice(0, 120) || 'empty') : 'Image: ' + (words || 'no caption yet'));
+  if (!isText) el.querySelector('img').alt = words || 'Image without a caption';
+}
+// The browser scrolls to what has the focus; here the board is moved instead.
+canvas.addEventListener('scroll', () => { canvas.scrollLeft = canvas.scrollTop = 0; });
+world.addEventListener('focusin', e => {
+  const el = e.target; if (!el.classList.contains('canvas-node')) return;
+  canvas.scrollLeft = canvas.scrollTop = 0;
+  if (selected && selected !== el) deselect();
+  bringIntoView(el);
+});
+function bringIntoView(el) {
+  const l = el.offsetLeft * zoom + panX, t = el.offsetTop * zoom + panY, w = el.offsetWidth * zoom, h = el.offsetHeight * zoom, gap = 24;
+  const by = (at, size, room) => at < gap ? gap - at : at + size > room - gap ? Math.max(gap - at, room - gap - at - size) : 0;
+  const dx = by(l, w, canvas.clientWidth), dy = by(t, h, canvas.clientHeight);
+  if (dx || dy) setPan(panX + dx, panY + dy);
+}
+let keyMoveTimer = null;
+function keyMoved(el) {
+  bringIntoView(el); viewMoved();
+  clearTimeout(keyMoveTimer); keyMoveTimer = setTimeout(() => { if (nodes.includes(el)) notifyNodeChanged(el); }, 250);
+}
+world.addEventListener('keydown', e => {
+  const el = e.target;
+  if (e.key === 'Escape' && !el.classList.contains('canvas-node')) { // from the text, the caption or the bar back to the item
+    const node = el.closest('.canvas-node'); if (node) { e.preventDefault(); node.focus(); } return;
+  }
+  if (!el.classList.contains('canvas-node') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const isText = el.classList.contains('text-node'), step = e.shiftKey ? 1 : 10;
+  const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+  if (move) {
+    if (selected !== el) selectNode(el);
+    el.style.left = el.offsetLeft + move[0] + 'px'; el.style.top = el.offsetTop + move[1] + 'px'; keyMoved(el);
+  } else if (['+', '=', '-', '−'].includes(e.key)) {
+    if (selected !== el) selectNode(el);
+    const w = Math.max(80, el.offsetWidth * (e.key === '+' || e.key === '=' ? 1.1 : 1 / 1.1)), ratio = el.offsetHeight / el.offsetWidth;
+    if (!isText && w * ratio >= 60) { el.style.width = w + 'px'; el.style.height = w * ratio + 'px'; } else if (isText) el.style.width = w + 'px';
+    keyMoved(el);
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    if (selected !== el) selectNode(el);
+    if (e.key === 'Enter') { rest(); (isText ? el.querySelector('.text-content') : el.querySelector('.cap-inp')).focus({ preventScroll: true }); }
+  } else if (e.key === 'Delete' || e.key === 'Backspace') {
+    const next = nodes[nodes.indexOf(el) + 1] || nodes[nodes.indexOf(el) - 1], id = el.dataset.id;
+    removeNodeEl(el); notifyNodeRemoved(id);
+    if (activeBoardId && !liveMode) { captureBoard(activeBoardId); saveToStorage(); }
+    (next || document.getElementById('upload-btn')).focus();
+  } else return;
+  e.preventDefault(); e.stopPropagation();
+});
+
 // ── IMAGE NODE ────────────────────────────
 function makeImageNode(src, filename, opts={}) {
   const W=opts.w||240, H=opts.h||180, margin=50;
@@ -2218,7 +2487,7 @@ function makeImageNode(src, filename, opts={}) {
   el.querySelector('.del-btn').addEventListener('click',()=>{const id=el.dataset.id;removeNodeEl(el);notifyNodeRemoved(id);if(!liveMode){captureBoard(activeBoardId);saveToStorage();}});
   let flipped=opts.flipped||false;
   el.querySelector('.flip-btn').addEventListener('click',()=>{flipped=!flipped;el.querySelector('.img-frame').style.transform=flipped?'scaleX(-1)':'';notifyNodeChanged(el);});
-  world.appendChild(el);nodes.push(el);
+  world.appendChild(el);nodes.push(el);describe(el);
   if(!opts.silent){ fitPending=false; selectNode(el); notifyNodeChanged(el, true); }
   updateCount();
   return el;
@@ -2253,8 +2522,8 @@ function makeTextNode(opts={}) {
         <option value="48">48</option><option value="64">64</option>
       </select>
       <div class="sep"></div>
-      <button class="fmt-btn bold-btn" aria-label="Bold" title="Bold"><b>B</b></button>
-      <button class="fmt-btn italic-btn" aria-label="Italic" title="Italic"><i>I</i></button>
+      <button class="fmt-btn bold-btn" aria-label="Bold" aria-pressed="false" title="Bold"><b>B</b></button>
+      <button class="fmt-btn italic-btn" aria-label="Italic" aria-pressed="false" title="Italic"><i>I</i></button>
       <div class="sep"></div>
       <input type="color" class="custom-color text-color-inp" value="#e8e8e8" aria-label="Text colour" title="Text colour">
       <input type="color" class="custom-color bg-color-inp" value="#222222" aria-label="Fill colour" title="Fill colour">
@@ -2263,7 +2532,7 @@ function makeTextNode(opts={}) {
       <button class="del-btn icon-only" aria-label="Remove text" title="Remove"></button>
     </div>
     <div class="text-border">
-      <div class="text-content" contenteditable="true" spellcheck="true" data-placeholder="Type here…"></div>
+      <div class="text-content" contenteditable="true" tabindex="-1" role="textbox" aria-multiline="true" aria-label="Text" spellcheck="true" data-placeholder="Type here…"></div>
       <div class="resize-handle tl"></div><div class="resize-handle tr"></div>
       <div class="resize-handle bl"></div><div class="resize-handle br"></div>
     </div>`;
@@ -2297,6 +2566,11 @@ function makeTextNode(opts={}) {
   fontSizeSel.addEventListener('change',()=>{content.style.fontSize=fontSizeSel.value+'px';notify();});
   boldBtn.addEventListener('mousedown',e=>{e.stopPropagation();e.preventDefault();isBold=!isBold;content.style.fontWeight=isBold?'700':'400';boldBtn.classList.toggle('active',isBold);notify();});
   italicBtn.addEventListener('mousedown',e=>{e.stopPropagation();e.preventDefault();isItalic=!isItalic;content.style.fontStyle=isItalic?'italic':'normal';italicBtn.classList.toggle('active',isItalic);notify();});
+  [boldBtn,italicBtn,bgToggleBtn].forEach(b=>{
+    const say=()=>b.setAttribute('aria-pressed',String(b.classList.contains('active'))); say();
+    new MutationObserver(say).observe(b,{attributes:true,attributeFilter:['class']});
+    b.addEventListener('click',e=>{if(e.detail===0)b.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}));});
+  });
   textColorInp.addEventListener('input',()=>{content.style.color=textColorInp.value;notify();});
   bgColorInp.addEventListener('input',()=>{if(bgOn){textBorder.style.background=bgColorInp.value;notify();}});
   bgToggleBtn.addEventListener('mousedown',e=>{e.stopPropagation();e.preventDefault();bgOn=!bgOn;textBorder.style.background=bgOn?bgColorInp.value:'transparent';bgToggleBtn.classList.toggle('active',bgOn);notify();});
@@ -2304,7 +2578,7 @@ function makeTextNode(opts={}) {
   content.addEventListener('input',()=>{clearTimeout(inputTimer);inputTimer=setTimeout(notify,400);});
   content.addEventListener('blur',()=>{clearTimeout(inputTimer);notify();});
   el.querySelector('.del-btn').addEventListener('click',()=>{const id=el.dataset.id;removeNodeEl(el);notifyNodeRemoved(id);if(!liveMode){captureBoard(activeBoardId);saveToStorage();}});
-  world.appendChild(el);nodes.push(el);
+  world.appendChild(el);nodes.push(el);describe(el);
   if(!opts.silent){fitPending=false;selectNode(el);notifyNodeChanged(el,true);setTimeout(()=>content.focus(),50);}
   updateCount();
 }
@@ -2357,7 +2631,7 @@ async function loadFiles(files) {
   if (!liveMode) { captureBoard(activeBoardId); saveToStorage(); }
 }
 
-uploadBtn.addEventListener('click',()=>fileInput.click());
+document.getElementById('device-btn').addEventListener('click', () => { closePops(); fileInput.click(); });
 fileInput.addEventListener('change',()=>{loadFiles(fileInput.files);fileInput.value='';});
 textBtn.addEventListener('click',()=>{makeTextNode();if(!liveMode){captureBoard(activeBoardId);saveToStorage();}});
 
@@ -2769,23 +3043,28 @@ function updateLiveUI() {
   renderTitle(); renderSoon();
   const st = document.getElementById('live-status');
   st.classList.toggle('offline', liveMode && !Live.connected);
-  st.textContent = !liveMode ? '' : !Live.connected ? 'Reconnecting…' : Live.online ? Live.online + ' here' : '';
+  st.textContent = !liveMode ? '' : !Live.connected ? 'Reconnecting…' : Live.online ? Live.online + ' here now' : '';
 }
 
 // ── share modal ──
 const shareOverlay = document.getElementById('share-overlay');
 const shareModal = document.getElementById('share-modal');
-function openShareModal() { renderShareModal(); shareOverlay.classList.add('open'); }
+// It hangs from the Share button, except when it only asks for a code.
+function openShareModal(joinOnly) {
+  renderShareModal(joinOnly);
+  shareOverlay.classList.toggle('hang', !joinOnly && view === 'board' && !inLibrary() && Live.available());
+  shareOverlay.classList.add('open');
+}
 function closeShareModal() { shareOverlay.classList.remove('open'); }
 shareOverlay.addEventListener('click', e => { if (e.target === shareOverlay) closeShareModal(); });
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && shareOverlay.classList.contains('open')) closeShareModal(); });
-shareBtn.addEventListener('click', openShareModal);
+shareBtn.addEventListener('click', () => openShareModal());
 
 function esc(str) { return String(str).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-function renderShareModal() {
+function renderShareModal(joinOnly) {
   const setupHtml = `
-    <h3>Set up live sharing</h3>
+    <h2 id="share-title">Set up live sharing</h2>
     <p>Shared boards need a free Firebase database so every laptop in the class can read and write the same board. One-time setup, about five minutes:</p>
     <ol>
       <li>Go to <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> and create a project.</li>
@@ -2797,44 +3076,43 @@ function renderShareModal() {
     <div class="modal-btns"><button class="primary" id="share-close">Close</button></div>`;
 
   const noLibHtml = `
-    <h3>Live sharing unavailable</h3>
+    <h2 id="share-title">Live sharing unavailable</h2>
     <p>The Firebase library did not load. Check the internet connection, or whether the school network blocks <code>gstatic.com</code> and <code>firebaseio.com</code>, then reload the page.</p>
     <div class="modal-btns"><button class="primary" id="share-close">Close</button></div>`;
 
-  const cur = view === 'board' && boards.find(b => b.id === activeBoardId);
+  const cur = !joinOnly && view === 'board' && boards.find(b => b.id === activeBoardId);
   const recents = recentRooms().filter(r => r.code !== Live.code);
   const recentHtml = recents.length ? `
     <div class="share-section">
-      <h4>Recently opened</h4>
+      <hr><h3>Recently opened</h3>
       <div class="recent">${recents.map(r => `<button data-join="${esc(r.code)}" title="Code ${esc(r.code)}">${esc((Shared.find(r.code) || {}).name || r.code)}</button>`).join('')}</div>
     </div>` : '';
 
   const idleHtml = `
-    <h3>${cur ? 'Share this board' : 'Open a shared board'}</h3>
-    ${cur ? `<div class="share-section first">
-      <p>You get a short code and a link for “${esc(cur.name)}”. Anyone who opens it can add, move and edit alongside everyone else. It stays online and is listed under Shared for the whole class.</p>
-      <button class="primary" id="share-create">Share this board</button>
+    <h2 id="share-title">${cur ? 'Only you can see this board' : 'Open a shared board'}</h2>
+    ${cur ? `<div class="share-section">
+      <p>Share it to get a code and a link for “${esc(cur.name)}”. Everyone who opens it can add, move and edit, and it is listed under Shared for the whole class.</p>
+      <button class="primary wide" id="share-create">Share this board</button>
     </div>` : ''}
-    <div class="share-section${cur ? '' : ' first'}">
-      ${cur ? '<h4>Open a shared board</h4>' : '<p>Type the code you were given.</p>'}
-      <div class="row"><input type="text" id="share-code" placeholder="CODE" maxlength="12" autocomplete="off"><button class="primary" id="share-join">Open</button></div>
+    <div class="share-section">
+      ${cur ? '<hr><h3>Open a shared board</h3>' : '<label for="share-code">Type the code you were given</label>'}
+      <div class="row"><input type="text" id="share-code" aria-label="Type the code you were given" placeholder="CODE" maxlength="12" autocomplete="off"><button class="${cur ? 'line' : 'primary'}" id="share-join">Open</button></div>
     </div>
     ${recentHtml}
-    <div class="share-error" id="share-error"></div>
+    <div class="share-error" id="share-error" role="alert"></div>
     <div class="modal-btns"><button id="share-close">Cancel</button></div>`;
 
   const liveHtml = `
-    <h3>Shared board</h3>
+    <div class="row head"><h2 id="share-title">Board code</h2><button id="share-copy-code">Copy code</button></div>
     <div class="big-code">${esc(Live.code || '')}</div>
-    <p style="text-align:center">Others open this link, or choose Enter a code in Contents.</p>
     <div class="share-link" id="share-link-text">${esc(Live.shareUrl(Live.code || ''))}</div>
-    <div class="row" style="justify-content:center">
-      <button id="share-copy">Copy link</button>
-      <button id="share-copy-code">Copy code</button>
-    </div>
-    <div class="modal-btns"><button class="primary" id="share-close">Done</button></div>`;
+    <button class="primary wide" id="share-copy">Copy link</button>
+    <p class="share-who">${Live.info.names ? esc(Live.info.names) + (/[.!?]$/.test(Live.info.names) ? ' ' : '. ') : ''}Everyone with the code or the link can add, move and edit.</p>
+    <hr>
+    <button class="leave" id="share-leave">Leave this board</button>
+    <div class="modal-btns"><button id="share-close">Close</button></div>`;
 
-  shareModal.innerHTML = !Live.configured() ? setupHtml : (!Live.available() ? noLibHtml : (liveMode ? liveHtml : idleHtml));
+  shareModal.innerHTML = !Live.configured() ? setupHtml : (!Live.available() ? noLibHtml : (liveMode && !joinOnly ? liveHtml : idleHtml));
 
   const $ = id => shareModal.querySelector('#' + id);
   const errEl = $('share-error');
@@ -2845,6 +3123,12 @@ function renderShareModal() {
   if ($('share-copy')) $('share-copy').addEventListener('click', e => copyText(Live.shareUrl(Live.code), e.target));
   if ($('share-copy-code')) $('share-copy-code').addEventListener('click', e => copyText(Live.code, e.target));
 
+  if ($('share-leave')) $('share-leave').addEventListener('click', async () => {
+    closeShareModal();
+    if (phone()) { showContents(); return; }
+    if (Live.pushTimers.size) await Live.settled();
+    Live.leave(); showWhole();
+  });
   const createBtn = $('share-create');
   if (createBtn) createBtn.addEventListener('click', () => { closeShareModal(); openRoomForm('share'); });
   const joinBtn = $('share-join'), codeInp = $('share-code');
@@ -2856,7 +3140,7 @@ function renderShareModal() {
   if (joinBtn) {
     joinBtn.dataset.label = joinBtn.textContent;
     joinBtn.addEventListener('click', () => doJoin(codeInp.value));
-    codeInp.addEventListener('keydown', e => { if (e.key === 'Enter') doJoin(codeInp.value); });
+    codeInp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doJoin(codeInp.value); } });
     setTimeout(() => codeInp.focus(), 50);
   }
   shareModal.querySelectorAll('[data-join]').forEach(b => b.addEventListener('click', () => doJoin(b.dataset.join)));
@@ -2925,7 +3209,7 @@ document.getElementById('room-confirm').addEventListener('click', submitRoomForm
 document.getElementById('room-cancel').addEventListener('click', closeRoomForm);
 roomOverlay.addEventListener('click', e => { if (e.target === roomOverlay) closeRoomForm(); });
 ['room-name-input', 'room-names-input'].forEach(id => document.getElementById(id).addEventListener('keydown', e => {
-  if (e.key === 'Enter') submitRoomForm();
+  if (e.key === 'Enter') { e.preventDefault(); submitRoomForm(); }
   if (e.key === 'Escape') closeRoomForm();
 }));
 window.addEventListener('keydown', e => { if (e.key === 'Escape' && roomOverlay.classList.contains('open')) closeRoomForm(); });
@@ -2992,13 +3276,13 @@ const Shared = {
   },
 
   message() {
-    if (!Live.configured()) return 'Sharing is not set up yet. Choose Enter a code for the one-time setup.';
+    if (!Live.configured()) return 'Sharing is not set up yet. Choose Join with a code for the one-time setup.';
     if (!Live.available()) return 'Shared boards could not load. Check the connection, or whether the network blocks gstatic.com, then reload.';
     if (this.state === 'loading') return 'Loading…';
     if (this.state === 'error') return /permission/i.test(this.error)
       ? 'The list needs one more database rule: add the "directory" block from the README in the Firebase console. Boards still open with a code or link.'
       : 'Could not load the list: ' + this.error;
-    return this.all().length ? '' : 'No shared boards yet. Start one with +, or open a board and click Share.';
+    return this.all().length ? '' : 'No shared boards yet. Start one here, or open a board and choose Share.';
   }
 };
 setInterval(() => { if (Shared.state === 'ok') renderSoon(); }, 600000); // Today becomes Yesterday
@@ -3007,16 +3291,17 @@ setInterval(() => { if (Shared.state === 'ok') renderSoon(); }, 600000); // Toda
 // BOOT
 // ════════════════════════════════════════════════
 // Boards load asynchronously; until they are in, the page is inert so nothing can be edited or saved over them.
-const bootParts = ['board-bar', 'toolbar', 'stage'].map(id => document.getElementById(id));
+const bootParts = ['boards-panel', 'board-bar', 'stage'].map(id => document.getElementById(id));
 bootParts.forEach(el => { el.inert = true; });
 const linkCode = (params => params.get('board') || params.get('room'))(new URLSearchParams(location.search));
-if (linkCode) document.body.dataset.view = view = 'board'; // a link goes straight to its board, not through Contents
+if (linkCode) document.body.dataset.view = view = 'board'; // a link goes straight to its board, on a phone too
 const booted = (async function boot() {
   if (typeof Library === 'undefined') throw new Error('image-library.js did not load.');
   const state = await Store.load();
   activeBoardId = useWorkspace(state);
   restoreBoard(boards.find(b => b.id === activeBoardId));
   setBoardsOpen(sidePref());
+  if (!linkCode) showWhole();
   renderTabs();
   updateLiveUI();
   Library.init();
